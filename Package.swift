@@ -26,14 +26,16 @@ let package = Package(
         .target(name: "ScannerKit", dependencies: ["MacClearCore"]),
         // 卸载引擎：应用发现 / 残留匹配
         .target(name: "UninstallKit", dependencies: ["MacClearCore", "ScannerKit"]),
+        // AI Agent 目录注册表与扫描器（核心差异化）
+        .target(name: "AgentRegistryKit", dependencies: ["MacClearCore", "ScannerKit"]),
         // 业务编排：扫描→测量→清理全流程（GUI 与 CLI 共用）
         .target(name: "MacClearServices", dependencies: [
-            "MacClearCore", "RestoreKit", "RuleKit", "ScannerKit", "UninstallKit"
+            "MacClearCore", "RestoreKit", "RuleKit", "ScannerKit", "UninstallKit", "AgentRegistryKit"
         ]),
         // 命令行工具
         .executableTarget(name: "MacClearCLI", dependencies: ["MacClearServices"]),
         // GUI 应用（SwiftUI）
-        .executableTarget(name: "MacClearApp", dependencies: ["MacClearServices", "RestoreKit", "UninstallKit"]),
+        .executableTarget(name: "MacClearApp", dependencies: ["MacClearServices", "RestoreKit", "UninstallKit", "AgentRegistryKit"]),
 
         // 测试目标
         .testTarget(name: "MacClearCoreTests", dependencies: ["MacClearCore"]),

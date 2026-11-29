@@ -56,16 +56,8 @@ struct MainView: View {
         case .systemClean: SystemCleanView()
         case .restoreBin: RestoreBinView()
         case .uninstall: UninstallView()
-        case .aiCache: ComingSoonView(
-            title: "AI 缓存清理",
-            milestone: "M2",
-            description: "扫描 Claude Code / Codex / Cursor / Ollama / HuggingFace 等 AI 工具目录，本机实测可回收 20GB+"
-        )
-        case .largeFiles: ComingSoonView(
-            title: "大文件扫描",
-            milestone: "M2",
-            description: "元数据级并发遍历，找出 ≥100MB 的大文件，云盘占位文件自动跳过"
-        )
+        case .aiCache: AICacheView()
+        case .largeFiles: LargeFilesView()
         case .duplicates: ComingSoonView(
             title: "重复文件",
             milestone: "M3",

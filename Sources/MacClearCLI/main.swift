@@ -37,6 +37,8 @@ struct MacClearCLI {
                 try await runOverview()
             case "scan":
                 try await runScan()
+            case "ai":
+                try await runAgentScan()
             case "clean":
                 let assumeYes = arguments.contains("--yes")
                 try await runClean(assumeYes: assumeYes, restoreBin: restoreBin)
@@ -82,6 +84,22 @@ struct MacClearCLI {
         print("")
         print("执行 `macclear clean` 清理安全项（danger/review 项需在 GUI 中确认）")
         MacLog.cli.infoPub("[CLI] scan 命令完成：\(result.items.count) 项")
+    }
+
+    /// ai：扫描 AI 工具目录（只读报告）
+    private static func runAgentScan() async throws {
+        print("🤖 正在扫描 AI 工具目录…")
+        let service = AICacheService(restoreBin: RestoreBin())
+        let results = await service.scan()
+        let total = results.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        print("")
+        print("🤖 AI 工具目录扫描：\(results.count) 条规则命中，合计 \(ByteSize.humanReadable(total))")
+        for result in results {
+            let blocked = result.blockedByRunning.isEmpty ? "" : "  ⏸️  \(result.blockedByRunning.joined(separator: ", ")) 运行中"
+            let flag = result.safety == .safe ? "✅" : "⚠️ "
+            print("  \(flag) \(ByteSize.humanReadable(result.sizeBytes).padding(toLength: 9, withPad: " ", startingAt: 0)) \(result.toolName) · \(result.displayPath)  [\(result.safety.title)]\(blocked)")
+        }
+        MacLog.cli.infoPub("[CLI] ai 命令完成：\(results.count) 条")
     }
 
     /// clean：清理 safe 级
@@ -157,6 +175,7 @@ struct MacClearCLI {
         用法：
           macclear overview              磁盘概览
           macclear scan                  扫描系统垃圾候选（只读）
+          macclear ai                    扫描 AI 工具目录（只读报告）
           macclear clean [--yes]         清理安全项（--yes 跳过确认）
           macclear restore list          查看恢复区
           macclear restore undo <id>     还原一条
