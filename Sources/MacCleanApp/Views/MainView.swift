@@ -95,11 +95,17 @@ struct MainView: View {
             .frame(maxWidth: .infinity)
             Spacer()
 
-            // 底部：版本标语
-            Text("MacClean v0.2.0 · 安静、轻量、安全")
-                .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.5))
-                .padding(.bottom, 18)
+            // 底部：版本标语 + 署名（居中两行）
+            VStack(spacing: 4) {
+                Text("MacClean v0.2.0 · 安静、轻量、安全")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.55))
+                Text("By Danson_zheng")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.4))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 18)
         }
         .padding(.horizontal, 22)
         .padding(.top, 18)
@@ -158,16 +164,14 @@ struct MainView: View {
 
             Spacer(minLength: 0)
 
-            VStack(spacing: 3) {
-                Text("MacClean v0.2.0 · 安静、轻量、安全")
+            HStack {
+                Spacer()
+                Text("MacClean · 安静、轻量、安全")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textTertiary)
-                Text("By Danson_zheng")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.textTertiary.opacity(0.8))
+                    .padding(.trailing, 26)
+                    .padding(.bottom, 14)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 14)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
