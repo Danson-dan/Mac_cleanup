@@ -236,6 +236,8 @@ struct PlowView: View {
 
 /// 主窗口顶部积雪条（抖动掉落）
 struct SnowCapView: View {
+    @Environment(WinterEffectsController.self) private var effects
+    @State private var startDate = Date()
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 10.0)) { tlContext in
