@@ -105,7 +105,6 @@ struct SnowParticle: Identifiable {
 
 /// 全屏下雪层
 struct SnowfallView: View {
-    @Environment(WinterEffectsController.self) private var effects
     @State private var particles: [SnowParticle] = (0..<220).map { index in
         SnowParticle(
             id: index,
@@ -122,7 +121,7 @@ struct SnowfallView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
             Canvas { context, size in
                 let t = Date().timeIntervalSinceReferenceDate
-                let gust = t < effects.gustUntil ? 2.4 : 1.0
+                let gust = t < WinterEffectsController.shared.gustUntil ? 2.4 : 1.0
                 for index in particles.indices {
                     var p = particles[index]
                     p.y += p.speed * gust / 60
@@ -190,13 +189,12 @@ struct PlowView: View {
 
 /// 主窗口顶部积雪条（抖动掉落）
 struct SnowCapView: View {
-    @Environment(WinterEffectsController.self) private var effects
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 10.0)) { context in
             Canvas { context, size in
                 let t = Date().timeIntervalSinceReferenceDate
-                let capHeight = effects.capLevel * 16
+                let capHeight = WinterEffectsController.shared.capLevel * 16
                 var path = Path()
                 path.move(to: CGPoint(x: 0, y: 0))
                 for x in stride(from: 0.0, through: Double(size.width), by: 8) {
