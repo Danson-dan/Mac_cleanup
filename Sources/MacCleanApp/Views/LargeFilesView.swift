@@ -1,7 +1,10 @@
 /**
  * @Author: Danson zheng
  * @Date: 2026-11-29
- * @Description: 大文件扫描页 —— 阈值可选，结果列表带分类标注与 QuickLook 预览，勾选移入恢复区。
+ * @Description: 大文件页 —— 参照设计稿表格化布局：
+ *               顶部统计头（六边形徽标 + 发现数量/可释放空间 + 分类筛选 chips），
+ *               中部文件表格（复选/图标/文件名/大小/分类/修改时间/操作建议），
+ *               底部重新扫描 + 渐变「清理选中项」CTA。行点击弹出详情，预览按钮快速查看。
  */
 
 import SwiftUI
@@ -17,10 +20,12 @@ struct LargeFilesView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-            Divider()
+            Divider().overlay(Theme.divider)
             content
         }
-        .navigationTitle("大文件")
+        .safeAreaInset(edge: .bottom) {
+            bottomBar
+        }
         .confirmationDialog("确认清理大文件", isPresented: $viewModel.showConfirm, titleVisibility: .visible) {
             Button("移入恢复区（可还原）") { viewModel.startClean() }
             Button("取消", role: .cancel) {}
@@ -34,52 +39,96 @@ struct LargeFilesView: View {
         }
     }
 
-    /// 顶部操作栏
+    // MARK: - 顶部统计头
+
     private var headerBar: some View {
-        HStack(spacing: 12) {
-            Picker("阈值", selection: $viewModel.threshold) {
-                Text("≥ 50 MB").tag(Int64(50 * 1024 * 1024))
-                Text("≥ 100 MB").tag(Int64(100 * 1024 * 1024))
-                Text("≥ 500 MB").tag(Int64(500 * 1024 * 1024))
-                Text("≥ 1 GB").tag(Int64(1024 * 1024 * 1024))
+        HStack(spacing: 14) {
+            // 六边形徽标
+            ZStack {
+                Image(systemName: "hexagon")
+                    .font(.system(size: 40, weight: .bold))
+                    .foregroundStyle(Theme.accentGradient)
+                Image(systemName: "hexagon.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
             }
-            .frame(width: 130)
-            .onChange(of: viewModel.threshold) { _, _ in
-                Task { await viewModel.startScan() }
+            .frame(width: 48, height: 48)
+
+            // 统计数字
+            HStack(spacing: 22) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("发现大文件 \(viewModel.items.count) 个")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text("阈值 \(ByteSize.humanReadable(viewModel.threshold))")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("可释放空间")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(ByteSize.humanReadable(viewModel.totalBytes))
+                        .font(.system(size: 16, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color(hex: 0x67E8F9))
+                }
             }
 
-            switch viewModel.phase {
-            case .idle:
-                Button("开始扫描") { Task { await viewModel.startScan() } }
-                    .buttonStyle(.borderedProminent)
-            case .scanning:
-                ProgressView().controlSize(.small)
-                Text("正在扫描主目录…（全盘遍历需要一点时间）")
-                    .foregroundStyle(.secondary)
-            case .ready:
-                Text("发现 \(ByteSize.humanReadable(viewModel.totalBytes)) / \(viewModel.items.count) 个文件")
-                    .font(.headline)
-                Spacer()
-                Button("清理选中项") { viewModel.showConfirm = true }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(viewModel.selectedItems.isEmpty)
-            case .done:
-                Label("已释放 \(ByteSize.humanReadable(viewModel.lastFreedBytes))", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                Spacer()
-                Button("重新扫描") { Task { await viewModel.startScan() } }
-                    .buttonStyle(.bordered)
+            Spacer()
+
+            // 分类筛选 chips + 阈值菜单
+            HStack(spacing: 8) {
+                ForEach(viewModel.availableCategories, id: \.self) { category in
+                    chip(category)
+                }
+                Menu {
+                    Picker("阈值", selection: $viewModel.threshold) {
+                        Text("≥ 50 MB").tag(Int64(50 * 1024 * 1024))
+                        Text("≥ 100 MB").tag(Int64(100 * 1024 * 1024))
+                        Text("≥ 500 MB").tag(Int64(500 * 1024 * 1024))
+                        Text("≥ 1 GB").tag(Int64(1024 * 1024 * 1024))
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label("阈值", systemImage: "slider.horizontal.3")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
             }
         }
-        .padding(16)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 16)
     }
 
-    /// 结果列表
+    /// 分类筛选 chip（选中高亮）
+    private func chip(_ category: String) -> some View {
+        let isSelected = viewModel.selectedCategory == category
+        return Button {
+            viewModel.selectedCategory = category
+        } label: {
+            Text(category)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(isSelected ? .white : Theme.textSecondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(isSelected ? Color(hex: 0x3B82F6) : Theme.cardFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 表格内容
+
     @ViewBuilder
     private var content: some View {
-        if viewModel.phase == .ready {
+        switch viewModel.phase {
+        case .scanning:
+            ScanningView(statusLines: viewModel.progressLines, caption: "全盘元数据遍历，iCloud 占位文件自动标记")
+        case .ready:
             List {
-                ForEach(viewModel.items) { item in
+                ForEach(viewModel.filteredItems) { item in
                     LargeFileRow(
                         item: item,
                         isSelected: viewModel.isSelected(item),
@@ -88,26 +137,69 @@ struct LargeFilesView: View {
                     )
                 }
             }
-            .listStyle(.inset)
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .quickLookPreview($viewModel.previewURL)
-        } else {
+        default:
             VStack(spacing: 12) {
                 Image(systemName: "doc.badge.magnifyingglass")
                     .font(.system(size: 48))
-                    .foregroundStyle(.tertiary)
-                Text("按阈值扫描主目录中的大文件")
-                    .foregroundStyle(.secondary)
-                Text("空格键预览 · iCloud 占位文件自动标记且不可清理")
+                    .foregroundStyle(Theme.textTertiary)
+                Text("点击下方「重新扫描」查找大文件")
+                    .foregroundStyle(Theme.textSecondary)
+                Text("预览按钮快速查看 · 点击行查看详情 · iCloud 占位文件自动标记")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.textTertiary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
+
+    // MARK: - 底部操作栏
+
+    private var bottomBar: some View {
+        HStack {
+            Button {
+                Task { await viewModel.startScan() }
+            } label: {
+                Label("重新扫描", systemImage: "arrow.clockwise")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 10)
+                    .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 11))
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.phase == .scanning)
+
+            Spacer()
+
+            Button {
+                viewModel.showConfirm = true
+            } label: {
+                Text("清理选中项")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 26)
+                    .padding(.vertical, 11)
+                    .background(
+                        viewModel.selectedItems.isEmpty
+                            ? AnyShapeStyle(Theme.cardFill)
+                            : AnyShapeStyle(Theme.accentGradient),
+                        in: RoundedRectangle(cornerRadius: 12)
+                    )
+                    .shadow(color: viewModel.selectedItems.isEmpty ? .clear : Color(hex: 0x22D3EE).opacity(0.35), radius: 10, y: 3)
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.selectedItems.isEmpty)
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 12)
+        .background(Theme.bg.opacity(0.9))
+    }
 }
 
-/// 大文件行
+/// 大文件表格行
 struct LargeFileRow: View {
     let item: CleanItem
     let isSelected: Bool
@@ -115,19 +207,29 @@ struct LargeFileRow: View {
     let onPreview: () -> Void
     @State private var showDetail = false
 
+    /// 是否"建议清理"（≥ 1GB）
+    private var isRecommended: Bool {
+        item.sizeBytes >= 1024 * 1024 * 1024
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Toggle("", isOn: Binding(get: { isSelected }, set: { _ in onToggle() }))
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .disabled(item.isICloudPlaceholder)
+            Image(systemName: iconForType)
+                .font(.system(size: 16))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.displayName)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .foregroundStyle(.white)
                 Text(item.path.deletingLastPathComponent().path)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -135,39 +237,61 @@ struct LargeFileRow: View {
             if item.isICloudPlaceholder {
                 Label("iCloud", systemImage: "icloud")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             } else {
                 Text(item.groupID ?? "其他")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(.quaternary, in: Capsule())
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.white.opacity(0.07), in: Capsule())
             }
             if let modified = item.modifiedAt {
                 Text(modified.formatted(date: .abbreviated, time: .omitted))
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.textTertiary)
+                    .frame(minWidth: 62, alignment: .trailing)
             }
-            Button {
-                onPreview()
-            } label: {
-                Image(systemName: "eye")
+            // 操作列：建议清理徽章 / 预览
+            if isRecommended {
+                Text("建议清理")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color(hex: 0x3B82F6), in: Capsule())
+            } else {
+                Button {
+                    onPreview()
+                } label: {
+                    Image(systemName: "eye")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .buttonStyle(.borderless)
+                .help("预览")
             }
-            .buttonStyle(.borderless)
             Text(ByteSize.humanReadable(item.sizeBytes))
                 .font(.body.monospacedDigit())
+                .foregroundStyle(.white)
                 .frame(minWidth: 85, alignment: .trailing)
         }
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
         .onTapGesture { showDetail = true }
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
-        .padding(.vertical, 2)
+    }
+
+    private var iconForType: String {
+        switch item.groupID {
+        case "视频": return "film"
+        case "镜像/安装包": return "shippingbox"
+        case "归档": return "doc.zipper"
+        case "模型权重": return "cpu"
+        default: return "doc"
+        }
     }
 }
-
-    // 点击行查看详情
-    var detailTap: some View { EmptyView() }
 
 /// 大文件页视图模型
 @Observable
@@ -182,15 +306,33 @@ final class LargeFilesViewModel {
     var threshold: Int64 = 100 * 1024 * 1024
     var items: [CleanItem] = []
     var selectedIDs: Set<String> = []
+    var selectedCategory = "全部"
     var showConfirm = false
     var showResultAlert = false
     var resultSummary = ""
     var lastFreedBytes: Int64 = 0
     var previewURL: URL?
+    /// 扫描进度行（最新在最后，滚动显示）
+    var progressLines: [String] = []
+
+    /// 可用分类（从扫描结果动态生成，全部在最前）
+    var availableCategories: [String] {
+        var categories: Set<String> = []
+        for item in items {
+            if let group = item.groupID { categories.insert(group) }
+        }
+        return ["全部"] + categories.sorted()
+    }
+
+    /// 按分类过滤
+    var filteredItems: [CleanItem] {
+        guard selectedCategory != "全部" else { return items }
+        return items.filter { $0.groupID == selectedCategory }
+    }
 
     var totalBytes: Int64 {
         var total: Int64 = 0
-        for item in items { total += item.sizeBytes }
+        for item in filteredItems { total += item.sizeBytes }
         return total
     }
     var selectedItems: [CleanItem] { items.filter { selectedIDs.contains($0.id) } }
@@ -200,12 +342,31 @@ final class LargeFilesViewModel {
         return total
     }
 
+    /// 追加进度行（保留最近 8 条）
+    func appendProgress(_ line: String) {
+        progressLines.append(line)
+        if progressLines.count > 8 {
+            progressLines.removeFirst(progressLines.count - 8)
+        }
+    }
+
+    /// 生成线程安全的进度回调（切回主线程更新 UI）
+    func makeProgressCallback() -> @Sendable (String) -> Void {
+        { [weak self] line in
+            Task { @MainActor [weak self] in
+                self?.appendProgress(line)
+            }
+        }
+    }
+
     /// 开始扫描
     func startScan() async {
         phase = .scanning
         selectedIDs = []
-        let result = await LargeFileService.scan(minFileSize: threshold)
+        progressLines = []
+        let result = await LargeFileService.scan(minFileSize: threshold, onProgress: makeProgressCallback())
         items = result.items
+        selectedCategory = "全部"
         phase = .ready
     }
 
@@ -225,9 +386,8 @@ final class LargeFilesViewModel {
 
     /// 执行清理（走系统清理服务，复用恢复区与白名单逻辑）
     func startClean() {
-        guard !selectedItems.isEmpty else { return }
-        phase = .scanning
         let targets = selectedItems
+        guard !targets.isEmpty else { return }
         let service = SystemCleanService(restoreBin: RestoreBin())
         Task {
             let result = await service.clean(items: targets)
