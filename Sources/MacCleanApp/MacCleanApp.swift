@@ -125,6 +125,7 @@ final class AppViewModel {
             // 启动初始化：加载清单 + 清理过期条目
             do {
                 try AppDirectories.ensureCreated()
+                WinterEffectsController.shared.apply() // 恢复冬季特效开关状态
                 await restoreBin.loadManifest()
                 let purged = try await restoreBin.purgeExpired()
                 MacLog.app.infoPub("[应用] 启动初始化完成，恢复区过期清理 \(purged) 条")
