@@ -158,14 +158,16 @@ struct MainView: View {
 
             Spacer(minLength: 0)
 
-            HStack {
-                Spacer()
-                Text("MacClean · 安静、轻量、安全")
+            VStack(spacing: 3) {
+                Text("MacClean v0.2.0 · 安静、轻量、安全")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textTertiary)
-                    .padding(.trailing, 26)
-                    .padding(.bottom, 14)
+                Text("By Danson_zheng")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.textTertiary.opacity(0.8))
             }
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 14)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
