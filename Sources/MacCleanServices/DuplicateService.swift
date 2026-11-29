@@ -144,11 +144,11 @@ public final class DuplicateService: @unchecked Sendable {
             for record in records {
                 batch.append(record)
                 if batch.count >= 8 {
-                    for record in batch { group.addTask { (record, hasher(record.path)) } }
+                    for record in batch { group.addTask(priority: .utility) { (record, hasher(record.path)) } }
                     batch.removeAll()
                 }
             }
-            for record in batch { group.addTask { (record, hasher(record.path)) } }
+            for record in batch { group.addTask(priority: .utility) { (record, hasher(record.path)) } }
             for await (record, hash) in group {
                 if let hash { hashMap[hash, default: []].append(record) }
                 counter.increment()

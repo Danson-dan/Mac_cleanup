@@ -51,6 +51,7 @@ public final class ImageCleanupService: @unchecked Sendable {
     ///   - onProgress: 进度回调（中文行：收集/感知哈希计数）
     public func scanSimilarImages(
         hammingThreshold: Int = 8,
+        roots: [String]? = nil,
         onProgress: (@Sendable (String) -> Void)? = nil
     ) async -> [SimilarImageGroup] {
         let startTime = Date()
@@ -58,7 +59,7 @@ public final class ImageCleanupService: @unchecked Sendable {
 
         // 1. 收集图片文件（排除截图，截图走独立通道）
         onProgress?("[收集] 扫描图片目录…")
-        let images = await collectImages(excludeScreenshots: true)
+        let images = await collectImages(roots: roots ?? Self.scanRoots, excludeScreenshots: true)
         guard images.count >= 2 else {
             MacLog.service.infoPub("[图片管理] 图片数量不足，结束")
             return []
@@ -75,11 +76,11 @@ public final class ImageCleanupService: @unchecked Sendable {
             for image in images {
                 batch.append(image)
                 if batch.count >= 8 {
-                    for item in batch { group.addTask { (item, ImageHasher.dHash64(of: item.path)) } }
+                    for item in batch { group.addTask(priority: .utility) { (item, ImageHasher.dHash64(of: item.path)) } }
                     batch.removeAll()
                 }
             }
-            for item in batch { group.addTask { (item, ImageHasher.dHash64(of: item.path)) } }
+            for item in batch { group.addTask(priority: .utility) { (item, ImageHasher.dHash64(of: item.path)) } }
             for await (item, hash) in group {
                 if let hash { hashed.append((item, hash)) }
                 counter.increment()
@@ -116,10 +117,10 @@ public final class ImageCleanupService: @unchecked Sendable {
 
     /// 收集截图文件（按文件名模式）
     /// - Parameter onProgress: 进度回调（中文行）
-    public func scanScreenshots(onProgress: (@Sendable (String) -> Void)? = nil) async -> [CleanItem] {
+    public func scanScreenshots(roots: [String]? = nil, onProgress: (@Sendable (String) -> Void)? = nil) async -> [CleanItem] {
         let startTime = Date()
         onProgress?("[收集] 扫描截图…")
-        let screenshots = await collectImages(excludeScreenshots: false, screenshotsOnly: true)
+        let screenshots = await collectImages(roots: roots ?? Self.scanRoots, excludeScreenshots: false, screenshotsOnly: true)
         onProgress?("[收集] 完成：\(screenshots.count) 张截图")
         MacLog.service.infoPub("[图片管理] 截图收集完成：\(screenshots.count) 张，耗时 \(String(format: "%.1f", Date().timeIntervalSince(startTime))) 秒")
         return screenshots.sorted { ($0.modifiedAt ?? .distantPast) > ($1.modifiedAt ?? .distantPast) }
@@ -127,13 +128,13 @@ public final class ImageCleanupService: @unchecked Sendable {
 
     // MARK: - 内部实现
 
-    /// 收集图片文件
-    private func collectImages(excludeScreenshots: Bool, screenshotsOnly: Bool = false) async -> [CleanItem] {
+    /// 收集图片文件（roots 可参数化，缩小范围提速）
+    private func collectImages(roots: [String], excludeScreenshots: Bool, screenshotsOnly: Bool = false) async -> [CleanItem] {
         var items: [CleanItem] = []
         await withTaskGroup(of: [CleanItem].self) { group in
-            for root in Self.scanRoots {
+            for root in roots {
                 group.addTask {
-                    let scanner = DirectoryScanner(root: URL(fileURLWithPath: root), minFileSize: 100 * 1024)
+                    let scanner = DirectoryScanner(root: URL(fileURLWithPath: root), minFileSize: 100 * 1024, progressInterval: 800)
                     var found: [CleanItem] = []
                     for await event in scanner.scan() {
                         if case .found(let record) = event, record.isRegularFile {

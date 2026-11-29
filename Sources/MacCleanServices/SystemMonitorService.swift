@@ -202,9 +202,9 @@ public final class SystemMonitorService: @unchecked Sendable {
         return total > 0 ? Double(min(used, total)) / Double(total) : 0
     }
 
-    /// CPU 温度（多 key 依次尝试，取首个 20~120℃ 的合理值）
+    /// CPU 温度（CPU 传感器 key 依次尝试，取首个 20~120℃ 的合理值）
     private func sampleTemperature() -> Double? {
-        let keys = ["Tp01", "TC0P", "TC0D", "Tp05", "Ts0P"]
+        let keys = ["Tp01", "Tp09", "TC0P", "TC0D", "TC0E"]
         for key in keys {
             if let value = SMCReader.shared.readValue(key), value > 20, value < 120 {
                 return value
@@ -213,9 +213,9 @@ public final class SystemMonitorService: @unchecked Sendable {
         return nil
     }
 
-    /// 风扇转速（取第一个有效风扇）
+    /// CPU 风扇转速（F0 为 CPU 风扇惯例位）
     private func sampleFan() -> Int? {
-        for key in ["F0Ac", "F1Ac"] {
+        for key in ["F0Ac"] {
             if let value = SMCReader.shared.readValue(key), value > 0, value < 20000 {
                 return Int(value)
             }

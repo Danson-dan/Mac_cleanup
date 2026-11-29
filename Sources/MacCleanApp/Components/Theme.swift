@@ -161,30 +161,62 @@ struct PageHeader: View {
 
 /// 侧栏主视觉 —— 层叠六边形（呼应参考稿）
 struct HexagonArtwork: View {
+    /// 呼吸光晕动画
+    @State private var isGlowing = false
+
     var body: some View {
         ZStack {
-            // 背景装饰六边形
+            // 背景装饰：错位六边形轮廓
             Image(systemName: "hexagon")
-                .font(.system(size: 190, weight: .light))
-                .foregroundStyle(.white.opacity(0.08))
-                .offset(x: 52, y: -34)
+                .font(.system(size: 200, weight: .thin))
+                .foregroundStyle(.white.opacity(0.07))
+                .offset(x: 58, y: -40)
             Image(systemName: "hexagon")
-                .font(.system(size: 120, weight: .light))
-                .foregroundStyle(.white.opacity(0.10))
-                .offset(x: -74, y: 44)
+                .font(.system(size: 130, weight: .thin))
+                .foregroundStyle(.white.opacity(0.09))
+                .offset(x: -80, y: 48)
 
-            // 主六边形：渐变描边
-            Image(systemName: "hexagon")
-                .font(.system(size: 148, weight: .bold))
-                .foregroundStyle(
-                    LinearGradient(colors: [.white, Color(hex: 0x67E8F9), .white.opacity(0.7)],
-                                   startPoint: .top, endPoint: .bottom)
-                )
-            // 内六边形
+            // 外圈虚线轨道
+            Circle()
+                .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 8]))
+                .foregroundStyle(.white.opacity(0.28))
+                .frame(width: 200, height: 200)
+
+            // 呼吸光晕
+            Circle()
+                .fill(Color(hex: 0x67E8F9).opacity(0.35))
+                .frame(width: 10, height: 10)
+                .blur(radius: 2)
+                .offset(x: 96, y: -66)
+                .opacity(isGlowing ? 1 : 0.35)
+
+            // 主体：渐变填充六边形 + 扫帚
             Image(systemName: "hexagon.fill")
-                .font(.system(size: 62, weight: .bold))
-                .foregroundStyle(.white.opacity(0.95))
+                .font(.system(size: 124))
+                .foregroundStyle(
+                    LinearGradient(colors: [Color(hex: 0x7DF3FF), .white, Color(hex: 0x9BE7FF)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                .shadow(color: Color(hex: 0x67E8F9).opacity(0.55), radius: 26, y: 8)
+                .scaleEffect(isGlowing ? 1.02 : 1.0)
+
+            Image(systemName: "paintbrush.pointed.fill")
+                .font(.system(size: 44, weight: .medium))
+                .foregroundStyle(Color(hex: 0x153E8C))
+                .rotationEffect(.degrees(-10))
+                .offset(x: 2, y: 4)
+
+            // 内六边形描边（层次）
+            Image(systemName: "hexagon")
+                .font(.system(size: 76, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.55))
+                .offset(y: -2)
         }
         .frame(height: 230)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
+                isGlowing = true
+            }
+        }
     }
 }

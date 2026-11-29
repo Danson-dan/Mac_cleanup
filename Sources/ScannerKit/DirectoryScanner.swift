@@ -58,7 +58,7 @@ public final class DirectoryScanner: @unchecked Sendable {
     /// 执行扫描，返回事件流（流结束时自动完成）
     public func scan() -> AsyncStream<ScanEvent> {
         AsyncStream { continuation in
-            let task = Task {
+            let task = Task(priority: .utility) {
                 await self.run(continuation: continuation)
             }
             continuation.onTermination = { _ in

@@ -79,10 +79,10 @@ struct MainView: View {
             HexagonArtwork()
                 .frame(maxWidth: .infinity)
             VStack(spacing: 8) {
-                Text("畅快清理，清爽一下")
+                Text("轻装上阵，焕然一新")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(.white)
-                Text("安全扫描缓存、日志与应用残留")
+                Text("AI 缓存 · 系统垃圾 · 应用残留，一次清干净")
                     .font(.system(size: 13))
                     .foregroundStyle(.white.opacity(0.75))
                 if !quickClean.status.isEmpty {

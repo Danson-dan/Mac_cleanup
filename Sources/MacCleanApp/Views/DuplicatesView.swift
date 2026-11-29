@@ -169,6 +169,8 @@ final class DuplicatesViewModel {
     }
 
     var phase: Phase = .idle
+    /// 已启用的扫描范围（默认全部）
+    var enabledScopePaths: Set<String> = Set(ScanScopes.all().map { $0.path })
     var groups: [DuplicateGroup] = []
     var selectedIDs: Set<String> = []
     var showConfirm = false
@@ -220,7 +222,8 @@ final class DuplicatesViewModel {
         phase = .scanning
         progressLines = []
         let service = DuplicateService()
-        groups = await service.scan(onProgress: makeProgressCallback())
+        let roots = enabledScopePaths.isEmpty ? nil : enabledScopePaths.map { URL(fileURLWithPath: $0) }
+        groups = await service.scan(roots: roots, minFileSize: 1024 * 1024, onProgress: makeProgressCallback())
         // 默认勾选：每组除保留项外的所有副本
         selectedIDs = []
         for group in groups {

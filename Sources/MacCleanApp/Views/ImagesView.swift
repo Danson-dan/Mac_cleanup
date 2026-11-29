@@ -24,6 +24,7 @@ struct ImagesView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
+            ScopePicker(enabledPaths: $viewModel.enabledScopePaths)
             Divider()
             content
         }
@@ -232,6 +233,8 @@ final class ImagesViewModel {
         case idle, scanning, ready, done
     }
 
+    /// 已启用的扫描范围（默认全部）
+    var enabledScopePaths: Set<String> = Set(ScanScopes.all().map { $0.path })
     var similarGroups: [SimilarImageGroup] = []
     var screenshots: [CleanItem] = []
     var similarPhase: Phase = .idle
@@ -284,13 +287,18 @@ final class ImagesViewModel {
         }
     }
 
+    /// 当前启用范围的路径数组（空集回退默认目录）
+    private func currentRoots() -> [String] {
+        enabledScopePaths.isEmpty ? ScanScopes.defaults.map { $0.path } : Array(enabledScopePaths)
+    }
+
     /// 加载指定模式的数据
     func load(mode: ImagesView.Mode, force: Bool = false) async {
         if mode == .similar {
             guard force || similarPhase == .idle else { return }
             similarPhase = .scanning
             let service = ImageCleanupService()
-            similarGroups = await service.scanSimilarImages(onProgress: makeProgressCallback())
+            similarGroups = await service.scanSimilarImages(roots: currentRoots(), onProgress: makeProgressCallback())
             selectedIDs = []
             // 默认勾选：每组保留项以外的（配合 UI 保留项禁用勾选）
             similarPhase = .ready
@@ -298,7 +306,7 @@ final class ImagesViewModel {
             guard force || screenshotPhase == .idle else { return }
             screenshotPhase = .scanning
             let service = ImageCleanupService()
-            screenshots = await service.scanScreenshots(onProgress: makeProgressCallback())
+            screenshots = await service.scanScreenshots(roots: currentRoots(), onProgress: makeProgressCallback())
             screenshotPhase = .ready
         }
     }
