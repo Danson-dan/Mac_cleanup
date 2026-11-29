@@ -54,9 +54,6 @@ struct ImagesView: View {
                      ? "\(viewModel.similarGroups.count) 组相似，可释放 \(ByteSize.humanReadable(viewModel.similarReclaimable))"
                      : "\(viewModel.screenshots.count) 张截图，共 \(ByteSize.humanReadable(viewModel.screenshotBytes))")
                     .font(.headline)
-                Button("清理选中项") { viewModel.showConfirm = true }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(viewModel.selectedCount == 0)
             case .done:
                 Label("已释放 \(ByteSize.humanReadable(viewModel.lastFreedBytes))", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)

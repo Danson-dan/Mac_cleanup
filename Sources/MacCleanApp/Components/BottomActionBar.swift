@@ -49,7 +49,11 @@ struct BottomActionBar: View {
                         isEnabled ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.cardFill),
                         in: RoundedRectangle(cornerRadius: 12)
                     )
-                    .shadow(color: isEnabled ? Color(hex: 0x22D3EE).opacity(0.35) : .clear, radius: 10, y: 3)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .strokeBorder(.white.opacity(isEnabled ? 0.85 : 0.15), lineWidth: 1.5)
+                    )
+                    .shadow(color: isEnabled ? Color(hex: 0x22D3EE).opacity(0.55) : .clear, radius: 16, y: 4)
             }
             .buttonStyle(.plain)
             .disabled(!isEnabled)
