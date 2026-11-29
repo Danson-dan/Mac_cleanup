@@ -26,6 +26,7 @@ struct SystemCleanView: View {
             BottomActionBar(
                 reScan: { Task { await viewModel.startScan() } },
                 isScanning: viewModel.phase == .scanning,
+                isIdle: viewModel.phase == .idle,
                 isEnabled: !viewModel.selectedItems.isEmpty,
                 onClean: { viewModel.showConfirm = true }
             )
@@ -53,10 +54,8 @@ struct SystemCleanView: View {
         HStack(spacing: 12) {
             switch viewModel.phase {
             case .idle:
-                Text("扫描缓存、日志、开发工具与包管理器垃圾")
+                Text("点击下方「开始扫描」查找可清理的垃圾（缓存、日志、开发工具与包管理器）")
                     .foregroundStyle(.secondary)
-                Button("开始扫描") { Task { await viewModel.startScan() } }
-                    .buttonStyle(.borderedProminent)
             case .scanning:
                 ProgressView().controlSize(.small)
                 Text("正在扫描…（实时进度见下方）")

@@ -13,6 +13,8 @@ struct BottomActionBar: View {
     let reScan: () -> Void
     /// 是否正在扫描（禁用重扫按钮）
     var isScanning: Bool = false
+    /// 是否初始态（左侧按钮显示"开始扫描"）
+    var isIdle: Bool = false
     /// 清理按钮是否可用
     let isEnabled: Bool
     /// 清理动作
@@ -25,7 +27,7 @@ struct BottomActionBar: View {
             Button {
                 reScan()
             } label: {
-                Label("重新扫描", systemImage: "arrow.clockwise")
+                Label(isIdle ? "开始扫描" : "重新扫描", systemImage: "arrow.clockwise")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 18)

@@ -24,6 +24,7 @@ struct DuplicatesView: View {
             BottomActionBar(
                 reScan: { Task { await viewModel.startScan() } },
                 isScanning: viewModel.phase == .scanning,
+                isIdle: viewModel.phase == .idle,
                 isEnabled: !viewModel.selectedFiles.isEmpty,
                 onClean: { viewModel.showConfirm = true }
             )

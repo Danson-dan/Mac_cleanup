@@ -145,8 +145,20 @@ struct LargeFilesView: View {
                 Image(systemName: "doc.badge.magnifyingglass")
                     .font(.system(size: 48))
                     .foregroundStyle(Theme.textTertiary)
-                Text("点击下方「重新扫描」查找大文件")
+                Text("扫描主目录查找大文件")
                     .foregroundStyle(Theme.textSecondary)
+                Button {
+                    Task { await viewModel.startScan() }
+                } label: {
+                    Text("开始扫描")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 30)
+                        .padding(.vertical, 11)
+                        .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
                 Text("预览按钮快速查看 · 点击行查看详情 · iCloud 占位文件自动标记")
                     .font(.caption)
                     .foregroundStyle(Theme.textTertiary)
@@ -158,44 +170,13 @@ struct LargeFilesView: View {
     // MARK: - 底部操作栏
 
     private var bottomBar: some View {
-        HStack {
-            Button {
-                Task { await viewModel.startScan() }
-            } label: {
-                Label("重新扫描", systemImage: "arrow.clockwise")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 10)
-                    .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 11))
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.phase == .scanning)
-
-            Spacer()
-
-            Button {
-                viewModel.showConfirm = true
-            } label: {
-                Text("清理选中项")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 26)
-                    .padding(.vertical, 11)
-                    .background(
-                        viewModel.selectedItems.isEmpty
-                            ? AnyShapeStyle(Theme.cardFill)
-                            : AnyShapeStyle(Theme.accentGradient),
-                        in: RoundedRectangle(cornerRadius: 12)
-                    )
-                    .shadow(color: viewModel.selectedItems.isEmpty ? .clear : Color(hex: 0x22D3EE).opacity(0.35), radius: 10, y: 3)
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.selectedItems.isEmpty)
-        }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 12)
-        .background(Theme.bg.opacity(0.9))
+        BottomActionBar(
+            reScan: { Task { await viewModel.startScan() } },
+            isScanning: viewModel.phase == .scanning,
+            isIdle: viewModel.phase == .idle,
+            isEnabled: !viewModel.selectedItems.isEmpty,
+            onClean: { viewModel.showConfirm = true }
+        )
     }
 }
 
