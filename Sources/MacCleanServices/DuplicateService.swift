@@ -66,8 +66,14 @@ public final class DuplicateService: @unchecked Sendable {
                     let scanner = DirectoryScanner(root: root, minFileSize: minFileSize, progressInterval: 400)
                     var found: [FileRecord] = []
                     for await event in scanner.scan() {
-                        if case .found(let record) = event, record.isRegularFile {
-                            found.append(record)
+                        switch event {
+                        case .found(let record):
+                            if record.isRegularFile { found.append(record) }
+                        case .progress(let scanned, _, let path):
+                            // 实时转发进度（收集阶段也会滚动，不再像卡死）
+                            onProgress?("[收集] 已遍历 \(scanned) 项 · \(path)")
+                        case .finished:
+                            break
                         }
                     }
                     return found
