@@ -6,7 +6,7 @@
 
 import Foundation
 import Testing
-@testable import MacClearCore
+@testable import MacCleanCore
 @testable import UninstallKit
 
 @Suite("残留匹配策略")

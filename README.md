@@ -1,4 +1,4 @@
-# MacClear
+# MacClean
 
 > 开源、安全优先的 macOS 垃圾清理 & 应用卸载工具 —— 为 AI Agent 时代设计。
 
@@ -7,7 +7,7 @@
 市面上的清理工具（CleanMyMac、AppCleaner、各类开源替代品）的清理规则停留在 Web 时代。
 开发者机器上真正吃掉几十 GB 的是 AI 工具：Claude Code 会话记录、Codex 运行时、Cursor 扩展缓存、
 HuggingFace/Ollama 模型、Playwright/Puppeteer 浏览器内核、MCP 缓存……
-**没有任何一款工具系统化覆盖这些目录** —— 这就是 MacClear 要解决的事。
+**没有任何一款工具系统化覆盖这些目录** —— 这就是 MacClean 要解决的事。
 
 ## ✨ 功能（v0.1.0 已全部实现）
 
@@ -22,14 +22,14 @@ HuggingFace/Ollama 模型、Playwright/Puppeteer 浏览器内核、MCP 缓存…
 | 🖼️ 图片管理 | dHash 感知哈希相似图聚类 + 截图收集清理，缩略图网格 | ✅ |
 | 🗑️ 恢复站 | 所有删除先入受管废纸篓，保留 30 天，单条还原 | ✅ |
 | 🧷 菜单栏常驻 | 磁盘余量显示 + 一键快速清理安全垃圾 | ✅ |
-| ⌨️ CLI | `macclear overview/scan/ai/clean/restore` 全套子命令 | ✅ |
+| ⌨️ CLI | `macclean overview/scan/ai/clean/restore` 全套子命令 | ✅ |
 
-**安全模型**：三级安全分类（✅ safe 默认勾选 / ⚠️ review 默认不勾 / 🔒 danger 设置中解锁）→ 白名单最高优先级 → 系统保护区硬防线（SIP/系统目录/主目录）→ 全部删除进恢复区 30 天可还原 → Preferences 删除前自动备份 → 全量中文审计日志（Console.app 过滤 `com.danson.macclear`）。
+**安全模型**：三级安全分类（✅ safe 默认勾选 / ⚠️ review 默认不勾 / 🔒 danger 设置中解锁）→ 白名单最高优先级 → 系统保护区硬防线（SIP/系统目录/主目录）→ 全部删除进恢复区 30 天可还原 → Preferences 删除前自动备份 → 全量中文审计日志（Console.app 过滤 `com.danson.macclean`）。
 
 ## 🧰 技术栈
 
 - Swift 6.1（SwiftPM 多模块），原生 macOS 14+，零第三方依赖
-- 模块：`MacClearCore` / `RestoreKit` / `RuleKit` / `ScannerKit` / `UninstallKit` / `AgentRegistryKit` / `HashKit` / `MacClearServices` + GUI/CLI 双入口
+- 模块：`MacCleanCore` / `RestoreKit` / `RuleKit` / `ScannerKit` / `UninstallKit` / `AgentRegistryKit` / `HashKit` / `MacCleanServices` + GUI/CLI 双入口
 - os.Logger 中文结构化日志；CryptoKit SHA256；自实现 dHash 感知哈希
 - 40 个 Swift Testing 单元测试
 
@@ -39,9 +39,9 @@ HuggingFace/Ollama 模型、Playwright/Puppeteer 浏览器内核、MCP 缓存…
 # 依赖：Command Line Tools 或完整 Xcode（Swift 5.10+）
 swift build                      # 构建
 swift test                       # 测试（40 个）
-bash Scripts/make_app.sh release # 打包 dist/MacClear.app（ad-hoc 签名）
-open dist/MacClear.app           # 运行
-.build/debug/macclear scan       # CLI 扫描预览
+bash Scripts/make_app.sh release # 打包 dist/MacClean.app（ad-hoc 签名）
+open dist/MacClean.app           # 运行
+.build/debug/macclean scan       # CLI 扫描预览
 ```
 
 ## 🗺️ 后续路线

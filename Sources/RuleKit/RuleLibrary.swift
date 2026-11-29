@@ -1,14 +1,14 @@
 /**
  * @Author: Danson zheng
  * @Date: 2026-11-29
- * @Description: 规则库加载器 —— 内置 JSON（Bundle 资源）+ 用户自定义目录（~/Library/Application Support/MacClear/CustomRules）。
+ * @Description: 规则库加载器 —— 内置 JSON（Bundle 资源）+ 用户自定义目录（~/Library/Application Support/MacClean/CustomRules）。
  *               自定义规则按 id 覆盖内置规则，实现"热更新规则不动代码"。
  *               注意：规则文件损坏时记录错误并跳过该文件，不让一个坏文件拖垮整个产品。
  */
 
 import Foundation
 import os
-import MacClearCore
+import MacCleanCore
 
 /// 规则库
 public struct RuleLibrary: Sendable {

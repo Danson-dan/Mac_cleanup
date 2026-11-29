@@ -10,7 +10,7 @@
 import Foundation
 import CoreGraphics
 import ImageIO
-import MacClearCore
+import MacCleanCore
 import os
 
 /// 图像感知哈希

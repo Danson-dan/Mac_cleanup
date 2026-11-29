@@ -11,7 +11,7 @@
 
 import Foundation
 import os
-import MacClearCore
+import MacCleanCore
 
 /// 目录扫描器
 public final class DirectoryScanner: @unchecked Sendable {
@@ -211,26 +211,36 @@ public enum DirectorySizer {
 
     /// 并发测量多个目录（有限并发，避免 IO 风暴）
     /// - Parameter maxConcurrency: 最大并发数
-    public static func measureAll(_ urls: [URL], maxConcurrency: Int = 8) async -> [URL: Int64] {
+    /// - Parameter onProgress: 每个目录开始测量时回调（UI 滚动显示当前路径）
+    public static func measureAll(
+        _ urls: [URL],
+        maxConcurrency: Int = 8,
+        onProgress: (@Sendable (URL) -> Void)? = nil
+    ) async -> [URL: Int64] {
         var results: [URL: Int64] = [:]
         // 简单分批并发，保证顺序安全
         var batch: [URL] = []
         for url in urls {
             batch.append(url)
             if batch.count >= maxConcurrency {
-                await measureBatch(batch, into: &results)
+                await measureBatch(batch, into: &results, onProgress: onProgress)
                 batch.removeAll()
             }
         }
         if !batch.isEmpty {
-            await measureBatch(batch, into: &results)
+            await measureBatch(batch, into: &results, onProgress: onProgress)
         }
         return results
     }
 
-    private static func measureBatch(_ batch: [URL], into results: inout [URL: Int64]) async {
+    private static func measureBatch(
+        _ batch: [URL],
+        into results: inout [URL: Int64],
+        onProgress: (@Sendable (URL) -> Void)? = nil
+    ) async {
         await withTaskGroup(of: (URL, Int64).self) { group in
             for url in batch {
+                onProgress?(url)
                 group.addTask {
                     MacLog.scanner.debugPub("[扫描引擎] 测量目录大小：\(url.path)")
                     let (bytes, _) = measure(url)

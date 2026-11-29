@@ -8,7 +8,7 @@
  */
 
 import Foundation
-import MacClearCore
+import MacCleanCore
 import os
 
 /// 应用发现器

@@ -6,7 +6,7 @@
 
 import Foundation
 import Testing
-@testable import MacClearCore
+@testable import MacCleanCore
 @testable import RuleKit
 
 @Suite("路径展开工具")
@@ -67,7 +67,7 @@ struct RuleEvaluatorTests {
     /// 构建临时沙箱目录
     private func makeSandbox() -> URL {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("macclear-rule-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("macclean-rule-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }

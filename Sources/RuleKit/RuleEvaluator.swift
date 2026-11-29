@@ -9,20 +9,27 @@
 import Foundation
 import AppKit
 import os
-import MacClearCore
+import MacCleanCore
 
 /// 规则求值器
 public struct RuleEvaluator: Sendable {
 
     /// 求值全部规则，返回候选清理项（未计大小）
-    /// - Parameter rules: 生效规则
+    /// - Parameters:
+    ///   - rules: 生效规则
+    ///   - onProgress: 每条规则开始求值时回调（中文进度行，UI 滚动显示）
     /// - Returns: 候选项数组（已通过全部过滤条件）
-    public static func evaluate(rules: [CleanupRule], now: Date = Date()) async -> [CleanItem] {
+    public static func evaluate(
+        rules: [CleanupRule],
+        now: Date = Date(),
+        onProgress: (@Sendable (String) -> Void)? = nil
+    ) async -> [CleanItem] {
         var candidates: [CleanItem] = []
         var seenPaths = Set<String>()
 
         for rule in rules {
             MacLog.rules.debugPub("[规则引擎] 求值规则：\(rule.id)（\(rule.title)）")
+            onProgress?("[规则] 正在检查：\(rule.title)")
             let items = await evaluateRule(rule, now: now)
             for item in items {
                 // 边界情况：多条规则命中同一路径 —— 只保留第一条（先到先得，规则顺序即优先级）
@@ -91,9 +98,9 @@ public struct RuleEvaluator: Sendable {
             return nil
         }
 
-        // MacClear 自身数据绝不清理（恢复区在这里，删了等于自毁撤销能力）
+        // MacClean 自身数据绝不清理（恢复区在这里，删了等于自毁撤销能力）
         if url.path.hasPrefix(AppDirectories.appSupport.path) {
-            MacLog.rules.infoPub("[规则引擎] 跳过 MacClear 自身数据：\(url.path)")
+            MacLog.rules.infoPub("[规则引擎] 跳过 MacClean 自身数据：\(url.path)")
             return nil
         }
 

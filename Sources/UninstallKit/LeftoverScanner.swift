@@ -10,7 +10,7 @@
  */
 
 import Foundation
-import MacClearCore
+import MacCleanCore
 import ScannerKit
 import os
 
@@ -84,7 +84,7 @@ public enum LeftoverScanner {
             for child in children {
                 let childURL = rootURL.appendingPathComponent(child)
 
-                // MacClear 自身数据绝不匹配（避免自删）
+                // MacClean 自身数据绝不匹配（避免自删）
                 if childURL.path.hasPrefix(AppDirectories.appSupport.path) { continue }
 
                 guard matchesIdentity(child, root: root, app: app, tokens: tokens) else { continue }

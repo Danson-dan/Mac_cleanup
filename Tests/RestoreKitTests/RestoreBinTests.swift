@@ -7,7 +7,7 @@
 
 import Foundation
 import Testing
-@testable import MacClearCore
+@testable import MacCleanCore
 @testable import RestoreKit
 
 @Suite("受管废纸篓")
@@ -22,7 +22,7 @@ struct RestoreBinTests {
 
         init() {
             root = FileManager.default.temporaryDirectory
-                .appendingPathComponent("macclear-tests-\(UUID().uuidString)", isDirectory: true)
+                .appendingPathComponent("macclean-tests-\(UUID().uuidString)", isDirectory: true)
             binDir = root.appendingPathComponent("RestoreBin", isDirectory: true)
             manifestURL = root.appendingPathComponent("manifest.json", isDirectory: false)
             try? FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
@@ -42,7 +42,7 @@ struct RestoreBinTests {
         await sandbox.bin.loadManifest()
 
         let file = sandbox.root.appendingPathComponent("sample.log")
-        try "hello macclear".write(to: file, atomically: true, encoding: .utf8)
+        try "hello macclean".write(to: file, atomically: true, encoding: .utf8)
 
         let entries = try await sandbox.bin.moveIn(items: [file], kind: .file, sourceNote: "测试移入")
 
@@ -88,7 +88,7 @@ struct RestoreBinTests {
         do {
             _ = try await sandbox.bin.moveIn(items: [URL(fileURLWithPath: "/System/Library/Fake")], kind: .directory, sourceNote: "测试")
             Issue.record("保护区路径应抛出错误")
-        } catch let error as MacClearError {
+        } catch let error as MacCleanError {
             guard case .protectedPath = error else {
                 Issue.record("错误类型应为 protectedPath，实际：\(error)")
                 return

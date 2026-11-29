@@ -1,4 +1,4 @@
-# MacClear — Mac 垃圾清理 & 应用卸载工具 产品/技术设计
+# MacClean — Mac 垃圾清理 & 应用卸载工具 产品/技术设计
 
 > 版本 v0.1 草案 · 2026-11-29
 > 状态：待评审
@@ -151,7 +151,7 @@ restore: managed-trash  # 删除方式：受管废纸篓
 | 机制 | 设计 |
 |---|---|
 | 三级安全分类 | ✅ safe（默认勾选）/ ⚠️ review（默认不勾）/ 🔒 danger（显示但锁住，需在设置里显式解锁） |
-| 恢复站 | 删除一律先进**应用自管废纸篓**（`~/Library/Application Support/MacClear/RestoreBin`），保留 30 天，可单条还原；不直接 unlink |
+| 恢复站 | 删除一律先进**应用自管废纸篓**（`~/Library/Application Support/MacClean/RestoreBin`），保留 30 天，可单条还原；不直接 unlink |
 | 白名单 | 用户可标记"永不扫描/永不清理"的目录（持久化，参考 Mole whitelist） |
 | plist 备份 | 删 Preferences 前导出备份，卸载可整体撤销 |
 | 系统保护区 | SIP 目录、`/System`、其他 app 的 Containers 数据、正在运行 app 的目录 —— 引擎层硬拒绝 |
@@ -174,7 +174,7 @@ restore: managed-trash  # 删除方式：受管废纸篓
 
 ```
 mac-clear/
-├── MacClearApp/          # SwiftUI 壳 + 页面
+├── MacCleanApp/          # SwiftUI 壳 + 页面
 ├── Helper/               # SMAppService daemon（特权最小化）
 ├── Packages/
 │   ├── ScannerKit        # 并发扫描引擎（actor），元数据枚举，FSEvents
@@ -185,7 +185,7 @@ mac-clear/
 │   ├── RestoreKit        # 受管废纸篓 + 还原 + plist 备份
 │   └── StorageKit        # GRDB/SQLite 扫描索引与历史
 ├── Rules/                # 内置规则 JSON（系统/浏览器/包管理器/AI）
-├── cli/                  # 可选：Swift ArgumentParser CLI（macclear scan|clean）
+├── cli/                  # 可选：Swift ArgumentParser CLI（macclean scan|clean）
 └── docs/
 ```
 

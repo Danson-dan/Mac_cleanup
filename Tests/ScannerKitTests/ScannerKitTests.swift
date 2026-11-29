@@ -6,7 +6,7 @@
 
 import Foundation
 import Testing
-@testable import MacClearCore
+@testable import MacCleanCore
 @testable import ScannerKit
 
 @Suite("目录扫描器")
@@ -15,7 +15,7 @@ struct DirectoryScannerTests {
     /// 构建临时沙箱
     private func makeSandbox() -> URL {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("macclear-scanner-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("macclean-scanner-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }
@@ -119,7 +119,7 @@ struct DirectorySizerTests {
     @Test("目录测量")
     func measureDirectory() async throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("macclear-sizer-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("macclean-sizer-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         try String(repeating: "a", count: 300).write(to: root.appendingPathComponent("1.txt"), atomically: true, encoding: .utf8)
@@ -133,8 +133,8 @@ struct DirectorySizerTests {
     /// 并发测量多个目录
     @Test("并发测量")
     func measureAll() async throws {
-        let rootA = FileManager.default.temporaryDirectory.appendingPathComponent("macclear-sizer-a-\(UUID().uuidString)")
-        let rootB = FileManager.default.temporaryDirectory.appendingPathComponent("macclear-sizer-b-\(UUID().uuidString)")
+        let rootA = FileManager.default.temporaryDirectory.appendingPathComponent("macclean-sizer-a-\(UUID().uuidString)")
+        let rootB = FileManager.default.temporaryDirectory.appendingPathComponent("macclean-sizer-b-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: rootA, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: rootB, withIntermediateDirectories: true)
         defer {

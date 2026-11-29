@@ -4,7 +4,7 @@
     "category": "system_cache",
     "title": "应用缓存",
     "paths": ["~/Library/Caches/*"],
-    "exclude": ["~/Library/Caches/com.danson.macclear"],
+    "exclude": ["~/Library/Caches/com.danson.macclean"],
     "min_age_days": 0,
     "safety": "safe",
     "note": "应用缓存，删除后按需自动重建"

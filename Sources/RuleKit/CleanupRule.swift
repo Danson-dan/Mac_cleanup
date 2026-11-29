@@ -8,7 +8,7 @@
 
 import Foundation
 import AppKit
-import MacClearCore
+import MacCleanCore
 
 /// 清理规则类别（UI 分组用）
 public enum CleanCategory: String, Codable, Sendable, CaseIterable {

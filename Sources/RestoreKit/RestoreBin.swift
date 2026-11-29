@@ -2,7 +2,7 @@
  * @Author: Danson zheng
  * @Date: 2026-11-29
  * @Description: 受管废纸篓（恢复区）—— 产品的核心安全机制。
- *               所有删除操作一律"移动"到 ~/Library/Application Support/MacClear/RestoreBin，
+ *               所有删除操作一律"移动"到 ~/Library/Application Support/MacClean/RestoreBin，
  *               记录清单，保留 30 天，支持单条还原；过期由 purgeExpired 清理。
  *               注意：
  *               1. actor 保证清单读写的串行一致；
@@ -13,7 +13,7 @@
 
 import Foundation
 import os
-import MacClearCore
+import MacCleanCore
 
 /// 受管废纸篓
 public actor RestoreBin {
@@ -97,7 +97,7 @@ public actor RestoreBin {
             // 防线 1：保护区硬拒绝（必须先于存在性检查——即使路径不存在也不放行）
             if let reason = ProtectedPaths.protectionReason(for: item) {
                 MacLog.restore.errorPub("[恢复区] 拒绝移动受保护路径：\(item.path)，原因：\(reason)")
-                throw MacClearError.protectedPath(item.path)
+                throw MacCleanError.protectedPath(item.path)
             }
 
             // 边界情况：路径已不存在（并发删除/规则过期），跳过
@@ -159,7 +159,7 @@ public actor RestoreBin {
             // 防线 1：保护区硬拒绝
             if let reason = ProtectedPaths.protectionReason(for: item) {
                 MacLog.restore.errorPub("[恢复区] 拒绝备份受保护路径：\(item.path)，原因：\(reason)")
-                throw MacClearError.protectedPath(item.path)
+                throw MacCleanError.protectedPath(item.path)
             }
             // 边界情况：源文件不存在，跳过
             guard fm.fileExists(atPath: item.path) else {
@@ -198,7 +198,7 @@ public actor RestoreBin {
     /// - Throws: 原路径已存在同名项时不覆盖，自动加后缀；父目录不存在则自动重建
     public func restore(entryID: String) throws {
         guard let index = entries.firstIndex(where: { $0.id == entryID }) else {
-            throw MacClearError.restoreFailed("恢复区中找不到条目：\(entryID)")
+            throw MacCleanError.restoreFailed("恢复区中找不到条目：\(entryID)")
         }
         let entry = entries[index]
         let fm = FileManager.default
@@ -209,7 +209,7 @@ public actor RestoreBin {
             entries.remove(at: index)
             try saveManifest()
             MacLog.restore.errorPub("[恢复区] 条目文件已丢失，从清单剔除：\(entry.trashPath)")
-            throw MacClearError.restoreFailed("恢复区文件已被手动删除：\(entry.trashPath)")
+            throw MacCleanError.restoreFailed("恢复区文件已被手动删除：\(entry.trashPath)")
         }
 
         let originalURL = URL(fileURLWithPath: entry.originalPath)

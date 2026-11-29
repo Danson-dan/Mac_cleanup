@@ -7,7 +7,7 @@
 import Foundation
 import Testing
 import CoreGraphics
-@testable import MacClearCore
+@testable import MacCleanCore
 @testable import HashKit
 
 @Suite("文件哈希")
@@ -17,11 +17,11 @@ struct FileHasherTests {
     @Test("相同内容同指纹")
     func identicalContentSameFingerprint() throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("macclear-hash-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("macclean-hash-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
-        let content = String(repeating: "macclear", count: 20000) // ~160KB，触发首尾采样
+        let content = String(repeating: "macclean", count: 20000) // ~160KB，触发首尾采样
         let fileA = root.appendingPathComponent("a.txt")
         let fileB = root.appendingPathComponent("b.txt")
         try content.write(to: fileA, atomically: true, encoding: .utf8)
@@ -37,7 +37,7 @@ struct FileHasherTests {
     @Test("尾部差异不同指纹")
     func tailDifferenceDifferentFingerprint() throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("macclear-hash-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("macclean-hash-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -56,7 +56,7 @@ struct FileHasherTests {
     @Test("全量与部分指纹一致")
     func fullHashMatchesPartialForSmallFile() throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("macclear-hash-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("macclean-hash-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 

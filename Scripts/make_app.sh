@@ -2,9 +2,9 @@
 #
 # @Author: Danson zheng
 # @Date: 2026-11-29
-# @Description: MacClear.app 打包脚本 —— 把 SwiftPM 构建产物组装成标准 .app bundle。
+# @Description: MacClean.app 打包脚本 —— 把 SwiftPM 构建产物组装成标准 .app bundle。
 #               用法：./Scripts/make_app.sh [release|debug]（默认 release）
-#               产物：dist/MacClear.app；可选 ad-hoc 签名便于本机运行。
+#               产物：dist/MacClean.app；可选 ad-hoc 签名便于本机运行。
 #
 
 set -euo pipefail
@@ -13,14 +13,14 @@ CONFIGURATION="${1:-release}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-APP_NAME="MacClear"
+APP_NAME="MacClean"
 APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
 
 echo "🚀 [打包] 开始构建（${CONFIGURATION}）…"
 cd "$ROOT_DIR"
-swift build -c "$CONFIGURATION" --product MacClearApp
+swift build -c "$CONFIGURATION" --product MacCleanApp
 
-BINARY_PATH="$(swift build -c "$CONFIGURATION" --product MacClearApp --show-bin-path)/MacClearApp"
+BINARY_PATH="$(swift build -c "$CONFIGURATION" --product MacCleanApp --show-bin-path)/MacCleanApp"
 echo "🚀 [打包] 二进制：$BINARY_PATH"
 
 # 组装 bundle 结构
@@ -36,13 +36,13 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>MacClear</string>
+    <string>MacClean</string>
     <key>CFBundleDisplayName</key>
-    <string>MacClear</string>
+    <string>MacClean</string>
     <key>CFBundleIdentifier</key>
-    <string>com.danson.macclear</string>
+    <string>com.danson.macclean</string>
     <key>CFBundleExecutable</key>
-    <string>MacClear</string>
+    <string>MacClean</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

@@ -10,7 +10,7 @@
  */
 
 import Foundation
-import MacClearCore
+import MacCleanCore
 
 /// 清理模式（决定扫描器如何把规则翻译成清理目标）
 public enum AgentCleanMode: Sendable, Hashable {

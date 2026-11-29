@@ -5,19 +5,29 @@
 
 ---
 
-## 2026-11-29 · 会话 3（当前）
+## 2026-11-29 · 会话 4（当前）
+
+**正在做什么**：按用户反馈迭代 —— ① 全局 Clear→Clean 改名；② 取消自动扫描；③ 扫描进度表 + 路径滚动；④ 图标调整。
+
+**已完成（本轮）**：
+- **改名**：MacClear→MacClean 全量替换（包名/模块目录/CLI `macclean`/bundle id `com.danson.macclean`/日志子系统/UserDefaults 键/AppSupport 路径/README/HANDOFF/打包产物 dist/MacClean.app）
+- **取消自动扫描**：系统清理/AI 缓存/重复文件/图片管理 4 页移除进入自动扫描与 scanIfNeeded；卸载页选中应用不再自动扫残留，改为显式"扫描残留"按钮
+- **扫描进度体验**：新增 ScanningView 组件（进度指示 + 终端风格滚动状态行，保留最近 8 条）；RuleEvaluator/AgentScanner/DirectorySizer/SystemClean/LargeFile/Duplicate（三阶段含计数器 ProgressCounter）/ImageCleanup 全链路 onProgress 回调
+- **图标**：概览=house.fill 主页图标；大文件=doc 图标叠加 Big 字样（自定义 PageIcon）
+
+## 2026-11-29 · 会话 3（历史）
 
 **正在做什么**：v0.1.0 全量开发收官（M0→M4 全部完成）。
 
 **已完成**：
-- **M0 核心层**：MacClearCore（模型/安全等级/保护区/中文日志）、RestoreKit（受管废纸篓）、RuleKit（17 条内置规则 JSON 引擎）、ScannerKit（元数据扫描）
+- **M0 核心层**：MacCleanCore（模型/安全等级/保护区/中文日志）、RestoreKit（受管废纸篓）、RuleKit（17 条内置规则 JSON 引擎）、ScannerKit（元数据扫描）
 - **M1 卸载**：UninstallKit（应用发现 + 20 位置残留匹配三策略）、卸载全流程（优雅退出→plist 备份→入恢复区→系统域提权）、卸载 UI
 - **M2 AI 模块（核心差异化）**：AgentRegistryKit（15 个 AI 工具注册表、5 种清理模式）、AI 缓存页、大文件页；CLI `ai` 真机实测 11 条规则命中 3.3GB
 - **M3 去重与图片**：HashKit（部分指纹/全量 SHA256/dHash）、重复文件三阶段管线、相似图聚类、截图清理、双页面 UI
 - **M4 打磨**：菜单栏常驻（磁盘余量 + 一键快速清理）、release 打包（`Scripts/make_app.sh`，ad-hoc 签名）
 - **测试**：40 个 Swift Testing 单元测试全绿
 - **文档**：README/CHANGELOG/HANDOFF 同步至交付状态
-- 应用已在本机运行（dist/MacClear.app，release 构建）
+- 应用已在本机运行（dist/MacClean.app，release 构建）
 
 **卡在哪里**：
 - GitHub 推送仍无凭证（无 gh CLI/SSH key）。待推送提交累积在本地 main 分支，用户执行 `git push origin main` 或配好凭证后推送

@@ -13,7 +13,7 @@
 
 import Foundation
 import AppKit
-import MacClearCore
+import MacCleanCore
 import ScannerKit
 import os
 
@@ -46,7 +46,8 @@ public struct AgentScanResult: Identifiable, Hashable, Sendable {
 public enum AgentScanner {
 
     /// 扫描全部注册表规则（不存在的路径安静跳过）
-    public static func scan() async -> [AgentScanResult] {
+    /// - Parameter onProgress: 每条规则开始扫描时回调（中文进度行，UI 滚动显示）
+    public static func scan(onProgress: (@Sendable (String) -> Void)? = nil) async -> [AgentScanResult] {
         let startTime = Date()
         var results: [AgentScanResult] = []
         let fm = FileManager.default
@@ -55,6 +56,7 @@ public enum AgentScanner {
 
         for tool in AgentRegistry.tools {
             for rule in tool.rules {
+                onProgress?("[AI] \(tool.name) · \(rule.path)")
                 let expanded = PathExpander.expand(rule.path)
 
                 // 应用占用检测（业务硬约束 3）

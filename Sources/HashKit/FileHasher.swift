@@ -10,7 +10,7 @@
 
 import Foundation
 import CryptoKit
-import MacClearCore
+import MacCleanCore
 import os
 
 /// 文件哈希工具
