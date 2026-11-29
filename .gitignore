@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+*.swp
+*~
+
+# Xcode / Swift
+.build/
+DerivedData/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+xcuserdata/
+*.xcresult
+
+# Swift Package Manager
+Package.resolved
+.swiftpm/
+
+# App build artifacts
+*.app
+*.dmg
+dist/
