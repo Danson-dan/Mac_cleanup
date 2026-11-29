@@ -28,9 +28,11 @@ let package = Package(
         .target(name: "UninstallKit", dependencies: ["MacClearCore", "ScannerKit"]),
         // AI Agent 目录注册表与扫描器（核心差异化）
         .target(name: "AgentRegistryKit", dependencies: ["MacClearCore", "ScannerKit"]),
+        // 哈希引擎：文件内容哈希 + 图像感知哈希
+        .target(name: "HashKit", dependencies: ["MacClearCore"]),
         // 业务编排：扫描→测量→清理全流程（GUI 与 CLI 共用）
         .target(name: "MacClearServices", dependencies: [
-            "MacClearCore", "RestoreKit", "RuleKit", "ScannerKit", "UninstallKit", "AgentRegistryKit"
+            "MacClearCore", "RestoreKit", "RuleKit", "ScannerKit", "UninstallKit", "AgentRegistryKit", "HashKit"
         ]),
         // 命令行工具
         .executableTarget(name: "MacClearCLI", dependencies: ["MacClearServices"]),
@@ -42,6 +44,7 @@ let package = Package(
         .testTarget(name: "RestoreKitTests", dependencies: ["RestoreKit"]),
         .testTarget(name: "RuleKitTests", dependencies: ["RuleKit"]),
         .testTarget(name: "ScannerKitTests", dependencies: ["ScannerKit"]),
-        .testTarget(name: "UninstallKitTests", dependencies: ["UninstallKit"])
+        .testTarget(name: "UninstallKitTests", dependencies: ["UninstallKit"]),
+        .testTarget(name: "HashKitTests", dependencies: ["HashKit"])
     ]
 )

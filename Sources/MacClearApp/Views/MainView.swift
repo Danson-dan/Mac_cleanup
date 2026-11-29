@@ -58,16 +58,8 @@ struct MainView: View {
         case .uninstall: UninstallView()
         case .aiCache: AICacheView()
         case .largeFiles: LargeFilesView()
-        case .duplicates: ComingSoonView(
-            title: "重复文件",
-            milestone: "M3",
-            description: "三阶段哈希（尺寸→部分哈希→全量哈希）精确找出内容相同的文件组"
-        )
-        case .images: ComingSoonView(
-            title: "图片管理",
-            milestone: "M3",
-            description: "感知哈希聚类相似图片、截图清理、连拍识别"
-        )
+        case .duplicates: DuplicatesView()
+        case .images: ImagesView()
         }
     }
 }
