@@ -212,18 +212,30 @@ struct SystemStatsStrip: View {
             HStack(spacing: 14) {
                 stat(icon: "cpu.fill", label: "CPU", value: "\(Int(stats.cpuUsage * 100))%", tint: .white)
                 stat(icon: "memorychip.fill", label: "内存", value: "\(Int(stats.memoryUsage * 100))%", tint: .white)
-                stat(icon: "thermometer.medium", label: "温度", value: stats.cpuTemp.map { "\(Int($0))°C" } ?? "--", tint: tempColor(stats.cpuTemp))
+                stat(icon: "thermometer.medium", label: "温度", value: thermalText(), tint: tempColor())
                 stat(icon: "fan.desk", label: "风扇", value: stats.fanRPM.map { "\($0) RPM" } ?? "--", tint: .white)
             }
         }
     }
 
-    /// 温度颜色（>80℃ 红，>65℃ 橙，其余正常）
-    private func tempColor(_ temp: Double?) -> Color {
-        guard let temp else { return .white }
-        if temp > 80 { return .red }
-        if temp > 65 { return .orange }
-        return .white
+    /// 温度显示（SMC 需特权，v0.4 特权 helper 接入后显示数值；当前用系统热状态降级）
+    private func thermalText() -> String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: return "正常"
+        case .fair: return "偏高"
+        case .serious: return "很热"
+        case .critical: return "过热"
+         default: return "--"
+        }
+    }
+
+    private func tempColor() -> Color {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: return .white
+        case .fair: return .orange
+        case .serious, .critical: return .red
+         default: return .white
+        }
     }
 
     private func stat(icon: String, label: String, value: String, tint: Color) -> some View {

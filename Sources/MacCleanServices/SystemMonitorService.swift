@@ -207,6 +207,10 @@ final class SMCReader {
             let keyName = output.returnedKey ?? ""
             IOServiceClose(conn)
             lines.append("selector=\(selector): kr=\(kr) result=\(result) key=\(keyName)")
+            if kr == 0, selector == 1 {
+                let hex = withUnsafeBytes(of: output) { Array($0).map { String(format: "%02x", $0) } }.chunked(into: 28).map { $0.joined(separator: " ") }.joined(separator: "\n")
+                lines.append("HEX:\n\(hex)")
+            }
         }
         for index in 0..<40 {
             if let wrapped = transact(key: UInt32(index), data8: 8) {
@@ -365,5 +369,12 @@ public final class SystemMonitorService: @unchecked Sendable {
     /// CPU 风扇转速（F0 为 CPU 风扇惯例位）
     private func sampleFan() -> Int? {
         return SMCReader.shared.probeFan()
+    }
+}
+
+/// 数组分块工具（诊断 hex 输出用）
+extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        stride(from: 0, to: count, by: size).map { Array(self[$0..<Swift.min($0 + size, count)]) }
     }
 }

@@ -24,6 +24,7 @@
 - **监控修正（用户需求）**：温度改 CPU 传感器 key（Tp01/Tp09/TC0P/TC0D/TC0E），风扇仅 F0Ac（CPU 风扇）
 - **品牌视觉重设计（用户需求）**：渐变填充六边形 + 扫帚 + 虚线轨道 + 呼吸光晕动画；slogan 改「轻装上阵，焕然一新 / AI 缓存 · 系统垃圾 · 应用残留，一次清干净」
 - **SMC 深坑（进行中）**：selector=1 是唯一合法调用（kr=0）但输入布局仍错位（#KEY 读不到、索引枚举返回空 key）；selector 2-5 kr=BadArgument。诊断代码与 selector 扫描已留在 SMCReader（diagnose 方法）。下一步：逐字节对齐开源实现（参考 exelothme/Stats 的 SMC.swift，MIT 协议），重点核对 Swift struct 内存布局与官方 smc.c 的差异（bytes tuple vs 数组、对齐填充）
+- **SMC 根因确认（重要）**：selector=2 返回 kIOReturnNotPrivileged(0xE00002C2) —— Apple Silicon 上 SMC 温度/风扇读取需要特权（柠檬有特权 helper 所以能读）；selector=1 是无害空操作。UI 已降级为 thermalState 文案（正常/偏高/很热/过热）。**v0.4 方案**：SMAppService 特权 helper 内做 SMC 读取，一次解决提权与 SMC 两件事
 - **本轮 UI**：启动项展开条目加齿轮文档图标；BottomActionBar 两按钮改等宽充满（maxWidth infinity + 高 46pt）
 - **踩坑**：全局改名把 MacClearError→MacCleanError，新写代码引用旧名报 cannot find（改名后新代码要用新类型名）
 - 待办（下一轮）：图片清理页对齐设计稿②（顶部说明条+发现可清理胶囊）、系统清理/重复文件页底部渐变 CTA 统一
