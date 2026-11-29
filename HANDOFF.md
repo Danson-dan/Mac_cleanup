@@ -32,7 +32,7 @@
 - 应用已在本机运行（dist/MacClean.app，release 构建）
 
 **卡在哪里**：
-- GitHub 推送仍无凭证（无 gh CLI/SSH key）。待推送提交累积在本地 main 分支，用户执行 `git push origin main` 或配好凭证后推送
+- （已解决 2026-11-29）GitHub SSH 公钥已绑定，remote 已切 git.com:Danson-dan/Mac_cleanup.git，v0.2.0 及全部历史已推送
 
 **下一步计划**（v0.2 方向）：
 1. 推送代码后补 CI（GitHub Actions: build + test）
