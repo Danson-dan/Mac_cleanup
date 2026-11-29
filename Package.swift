@@ -12,7 +12,8 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "macclear", targets: ["MacClearCLI"])
+        .executable(name: "macclear", targets: ["MacClearCLI"]),
+        .executable(name: "MacClearApp", targets: ["MacClearApp"])
     ],
     targets: [
         // 公共基础：数据模型、日志、保护路径、错误类型
@@ -29,6 +30,8 @@ let package = Package(
         ]),
         // 命令行工具
         .executableTarget(name: "MacClearCLI", dependencies: ["MacClearServices"]),
+        // GUI 应用（SwiftUI）
+        .executableTarget(name: "MacClearApp", dependencies: ["MacClearServices", "RestoreKit"]),
 
         // 测试目标
         .testTarget(name: "MacClearCoreTests", dependencies: ["MacClearCore"]),

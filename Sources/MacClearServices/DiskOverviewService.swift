@@ -19,6 +19,11 @@ public struct DiskOverview: Sendable {
         guard totalCapacityBytes > 0 else { return 0 }
         return Double(totalCapacityBytes - freeBytes) / Double(totalCapacityBytes)
     }
+
+    public init(totalCapacityBytes: Int64, freeBytes: Int64) {
+        self.totalCapacityBytes = totalCapacityBytes
+        self.freeBytes = freeBytes
+    }
 }
 
 /// 磁盘概览服务
