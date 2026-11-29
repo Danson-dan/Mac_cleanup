@@ -113,6 +113,8 @@ struct SnowParticle: Identifiable {
 /// 全屏下雪层 —— 位置为时间纯函数（无状态，必然流动）；三层雪花营造景深
 struct SnowfallView: View {
     /// 三层粒子生成
+    // 起始时间（相对时间避免大数精度丢失）
+    @State private var startDate = Date()
     @State private var particles: [SnowParticle] = {
         var list: [SnowParticle] = []
         for index in 0..<220 {
@@ -145,9 +147,9 @@ struct SnowfallView: View {
     }()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tlContext in
             Canvas { context, size in
-                let t = Date().timeIntervalSinceReferenceDate
+                let t = tlContext.date.timeIntervalSince(startDate)
                 let gust = t < WinterEffectsController.shared.gustUntil ? 2.6 : 1.0
                 for p in particles {
                     // 位置 = 时间纯函数（取模循环下落）
@@ -181,11 +183,12 @@ struct PlowView: View {
     /// 雪地高度场（60 段，0~1）
     @State private var heights: [Double] = Array(repeating: 0, count: 60)
     @State private var grew = false
+    @State private var startDate = Date()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tlContext in
             Canvas { context, size in
-                let t = Date().timeIntervalSinceReferenceDate
+                let t = tlContext.date.timeIntervalSince(startDate)
                 let segments = heights.count
                 let segmentWidth = size.width / CGFloat(segments)
                 let maxHeight = size.height * 0.75
@@ -230,7 +233,7 @@ struct PlowView: View {
 struct SnowCapView: View {
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 10.0)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 10.0)) { tlContext in
             Canvas { context, size in
                 let t = Date().timeIntervalSinceReferenceDate
                 let capHeight = WinterEffectsController.shared.capLevel * 16
