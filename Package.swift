@@ -45,6 +45,7 @@ let package = Package(
         .testTarget(name: "RuleKitTests", dependencies: ["RuleKit"]),
         .testTarget(name: "ScannerKitTests", dependencies: ["ScannerKit"]),
         .testTarget(name: "UninstallKitTests", dependencies: ["UninstallKit"]),
-        .testTarget(name: "HashKitTests", dependencies: ["HashKit"])
+        .testTarget(name: "HashKitTests", dependencies: ["HashKit"]),
+        .testTarget(name: "MacCleanServicesTests", dependencies: ["MacCleanServices"])
     ]
 )

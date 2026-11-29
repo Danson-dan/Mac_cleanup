@@ -23,6 +23,7 @@
 - **性能优化（用户需求）**：扫描/哈希任务降级 .utility 优先级（不抢占 UI CPU），图片页收集加进度心跳
 - **监控修正（用户需求）**：温度改 CPU 传感器 key（Tp01/Tp09/TC0P/TC0D/TC0E），风扇仅 F0Ac（CPU 风扇）
 - **品牌视觉重设计（用户需求）**：渐变填充六边形 + 扫帚 + 虚线轨道 + 呼吸光晕动画；slogan 改「轻装上阵，焕然一新 / AI 缓存 · 系统垃圾 · 应用残留，一次清干净」
+- **SMC 深坑（进行中）**：selector=1 是唯一合法调用（kr=0）但输入布局仍错位（#KEY 读不到、索引枚举返回空 key）；selector 2-5 kr=BadArgument。诊断代码与 selector 扫描已留在 SMCReader（diagnose 方法）。下一步：逐字节对齐开源实现（参考 exelothme/Stats 的 SMC.swift，MIT 协议），重点核对 Swift struct 内存布局与官方 smc.c 的差异（bytes tuple vs 数组、对齐填充）
 - **踩坑**：全局改名把 MacClearError→MacCleanError，新写代码引用旧名报 cannot find（改名后新代码要用新类型名）
 - 待办（下一轮）：图片清理页对齐设计稿②（顶部说明条+发现可清理胶囊）、系统清理/重复文件页底部渐变 CTA 统一
 - **条目详情**：扫描结果点击任意行弹出详情面板（完整路径可复制/大小/类型/修改时间/安全等级/备注），支持「在 Finder 中显示」（不存在时降级父目录）与「用默认应用打开」；已接入系统清理/大文件/重复文件行，AI 缓存与恢复区行内加 Finder 定位按钮
