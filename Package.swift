@@ -11,7 +11,9 @@ let package = Package(
     platforms: [
         .macOS(.v14)
     ],
-    products: [],
+    products: [
+        .executable(name: "macclear", targets: ["MacClearCLI"])
+    ],
     targets: [
         // 公共基础：数据模型、日志、保护路径、错误类型
         .target(name: "MacClearCore"),
@@ -21,6 +23,12 @@ let package = Package(
         .target(name: "RuleKit", dependencies: ["MacClearCore"], resources: [.process("Resources")]),
         // 扫描引擎：并发目录遍历、元数据枚举
         .target(name: "ScannerKit", dependencies: ["MacClearCore"]),
+        // 业务编排：扫描→测量→清理全流程（GUI 与 CLI 共用）
+        .target(name: "MacClearServices", dependencies: [
+            "MacClearCore", "RestoreKit", "RuleKit", "ScannerKit"
+        ]),
+        // 命令行工具
+        .executableTarget(name: "MacClearCLI", dependencies: ["MacClearServices"]),
 
         // 测试目标
         .testTarget(name: "MacClearCoreTests", dependencies: ["MacClearCore"]),
