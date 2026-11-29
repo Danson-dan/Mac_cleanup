@@ -5,36 +5,45 @@
 
 ---
 
-## 2026-11-29 · 会话 1
+## 2026-11-29 · 会话 3（当前）
 
-**正在做什么**：项目立项 → 全网调研 → 产品/技术设计 → 仓库初始化。
+**正在做什么**：v0.1.0 全量开发收官（M0→M4 全部完成）。
 
 **已完成**：
-- 竞品调研：Mole（76.5k★ Go CLI）、Pearcleaner（15.2k★ Swift/SwiftUI，已停更）、Czkawka/dupeGuru（去重与相似图算法参考）、AppCleaner。结论：**没有竞品系统化覆盖 AI Agent 目录**，这是差异化核心
-- 本机实测（为规则优先级提供数据）：`~/.cache` 9.7G（uv 4.9G、codex-runtimes 3.5G）、`~/.npm` 8.1G、Docker 容器 55G、`~/.cursor` 1.5G、`~/.codex` 1.2G、`~/.zcode` 1.8G
-- `DESIGN.md` v0.1：8 模块设计、AI 缓存模块规则表、三级安全分类、卸载指纹匹配算法、Swift 6 + SwiftUI 技术栈、M0-M4 里程碑
-- 仓库接入 GitHub：`Danson-dan/Mac_cleanup`（GPL-3.0），同步远端历史，补 `.gitignore`
-- `README.md`、`CHANGELOG.md`、本文件
+- **M0 核心层**：MacClearCore（模型/安全等级/保护区/中文日志）、RestoreKit（受管废纸篓）、RuleKit（17 条内置规则 JSON 引擎）、ScannerKit（元数据扫描）
+- **M1 卸载**：UninstallKit（应用发现 + 20 位置残留匹配三策略）、卸载全流程（优雅退出→plist 备份→入恢复区→系统域提权）、卸载 UI
+- **M2 AI 模块（核心差异化）**：AgentRegistryKit（15 个 AI 工具注册表、5 种清理模式）、AI 缓存页、大文件页；CLI `ai` 真机实测 11 条规则命中 3.3GB
+- **M3 去重与图片**：HashKit（部分指纹/全量 SHA256/dHash）、重复文件三阶段管线、相似图聚类、截图清理、双页面 UI
+- **M4 打磨**：菜单栏常驻（磁盘余量 + 一键快速清理）、release 打包（`Scripts/make_app.sh`，ad-hoc 签名）
+- **测试**：40 个 Swift Testing 单元测试全绿
+- **文档**：README/CHANGELOG/HANDOFF 同步至交付状态
+- 应用已在本机运行（dist/MacClear.app，release 构建）
 
 **卡在哪里**：
-- **GitHub 推送无凭证**：环境无 `gh` CLI、无 SSH key，HTTPS 推送报 `could not read Username`。提交 `d8c4a37`（DESIGN.md）已本地完成，本次提交同样待推送，需用户手动 `git push` 或配置凭证后由 AI 推送
+- GitHub 推送仍无凭证（无 gh CLI/SSH key）。待推送提交累积在本地 main 分支，用户执行 `git push origin main` 或配好凭证后推送
 
-**下一步计划**（M0 · 项目骨架）：
-1. Xcode 项目骨架：SwiftUI App 壳 + SPM 多模块（ScannerKit / RuleKit / RestoreKit）
-2. ScannerKit：actor 并发扫描引擎，元数据枚举（URLResourceValues，不读内容），进度 AsyncStream
-3. RuleKit：规则 JSON 加载/匹配，内置系统垃圾基础规则（缓存/日志/废纸篓/Xcode/npm）
-4. RestoreKit：受管废纸篓（删除→移入→30 天保留→还原）
-5. 代码规范执行（见踩坑下方"规范速查"）
-
-**规范速查**（所有代码必须遵守）：
-- 注释全部中文；变量/函数名语义化英文；风格简洁、现代、规范、高可读
-- 文件头：`@Author: Danson zheng` / `@Date` / `@Description`（中文写用途/功能/注意事项）
-- 写代码前先简述思路；必须处理边界情况
-- 关键节点、业务流转、API 调用都要打日志，中文标注日志含义，日志必须完善
-- 及时 git 提交，`.gitignore` 随新增产物及时补充；README/CHANGELOG 保持同步
+**下一步计划**（v0.2 方向）：
+1. 推送代码后补 CI（GitHub Actions: build + test）
+2. SMAppService 特权 helper 替代 osascript 提权
+3. AI 规则 JSON 外置 + 远程热更新；照片图库 PhotoKit 接入
+4. App 图标、Developer ID 签名公证、Homebrew Cask 发布
 
 **踩过的坑（下次不要再踩）**：
-1. HTTPS 推送 GitHub 需要凭证，本环境没有 → 提交做在本地，推送让用户手动或先 `gh auth login`
-2. `git reset origin/main`（mixed）只改索引不动工作区，远端文件需要 `git restore <file>` 才真正落盘
-3. zsh 的 for 循环列表里不能内联 `2>/dev/null`（parse error），用 if 判空或引号包路径
-4. `du` 大目录（56G 的 Containers）耗时长，脚本要逐项判空、容忍单项失败
+1. **SwiftPM internal 跨模块不可见**：多模块包中默认访问级别是模块级隔离，跨模块类型/成员必须显式 `public`（连 init 也要）
+2. **Swift 块注释嵌套**：`/** */` 注释里出现 `/*`（如路径 `Caches/*`）会开启嵌套注释导致外层未闭合
+3. **bash 变量后接全角字符**：`$CONFIGURATION）` 中全角括号字节被并入变量名导致 unbound，必须写 `${CONFIGURATION}`
+4. **CLT 无 XCTest**：Swift Testing（`import Testing`）随工具链提供，测试统一用它
+5. **URL.standardizedFileURL 目录带尾斜杠**（`/Applications/`），路径比较前必须去尾斜杠并统一小写
+6. **保护区大小写匹配**：macOS 大小写不敏感，前缀表与路径必须同侧小写再比较（曾漏放行 /System/Library）
+7. **Optional 与枚举 member 直接比较**（`status != .current`）推断失败，先 `if let` 绑定
+8. **tuple 元素调 sorted** 走错 sorted(using:) 重载，先 map 拆元组
+9. **部分指纹设计**：小文件必须整文件哈希（与全量一致），大文件首尾采样要掺文件大小防碰撞 —— 测试抓出来的
+10. **Edit 工具做"无操作"替换有风险**：曾把注释与函数声明挤到同一行
+11. **安全检查顺序**：保护区校验必须先于存在性检查（不存在的保护路径也不能放行）
+
+---
+
+## 2026-11-29 · 会话 1-2（历史）
+
+- 项目立项、竞品调研（Mole/Pearcleaner/Czkawka）、DESIGN.md v0.1、仓库接入 GitHub（GPL-3.0）、README/CHANGELOG/HANDOFF 建立、编码规范确定（中文注释/@Author 文件头/完善日志/先思路后代码）
+- 本机实测数据：~/.cache 9.7G（uv 4.9G/codex-runtimes 3.5G）、npm 8.1G、Docker 55G、codex 1.2G、cursor 1.5G、zcode 1.8G

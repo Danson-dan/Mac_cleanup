@@ -18,7 +18,7 @@ struct MacClearApp: App {
     @State private var appViewModel = AppViewModel()
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             MainView()
                 .environment(appViewModel)
                 .frame(minWidth: 980, minHeight: 640)
@@ -28,6 +28,83 @@ struct MacClearApp: App {
             SettingsView()
                 .frame(width: 480, height: 420)
         }
+
+        MenuBarExtra {
+            MenuBarContentView()
+        } label: {
+            Image(systemName: "sparkles")
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+/// 菜单栏面板内容：磁盘余量 + 快速清理 + 快捷入口
+struct MenuBarContentView: View {
+
+    @Environment(\.openWindow) private var openWindow
+    @State private var disk = DiskOverview(totalCapacityBytes: 0, freeBytes: 0)
+    @State private var quickCleanStatus = ""
+    @State private var isCleaning = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: "sparkles").foregroundStyle(.tint)
+                Text("MacClear").font(.headline)
+            }
+            Text("磁盘可用 \(ByteSize.humanReadable(disk.freeBytes)) / 共 \(ByteSize.humanReadable(disk.totalCapacityBytes))")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Divider()
+
+            Button {
+                Task { await quickClean() }
+            } label: {
+                HStack {
+                    if isCleaning { ProgressView().controlSize(.mini) }
+                    Text(isCleaning ? "清理中…" : "快速清理安全垃圾")
+                }
+            }
+            .disabled(isCleaning)
+            if !quickCleanStatus.isEmpty {
+                Text(quickCleanStatus)
+                    .font(.caption2)
+                    .foregroundStyle(.green)
+            }
+
+            Divider()
+
+            Button("打开主窗口") {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "main")
+            }
+            Button("退出 MacClear") { NSApp.terminate(nil) }
+        }
+        .padding(12)
+        .frame(width: 240)
+        .task { disk = DiskOverviewService.load() }
+    }
+
+    /// 一键清理 safe 级系统垃圾（菜单栏快捷操作）
+    private func quickClean() async {
+        isCleaning = true
+        quickCleanStatus = ""
+        let restoreBin = RestoreBin()
+        await restoreBin.loadManifest()
+        let service = SystemCleanService(restoreBin: restoreBin)
+        let scanResult = await service.scan(includeReview: false)
+        let safeItems = scanResult.items.filter { $0.safety == .safe }
+        guard !safeItems.isEmpty else {
+            quickCleanStatus = "没有可清理项，很干净 ✨"
+            isCleaning = false
+            return
+        }
+        let result = await service.clean(items: safeItems)
+        quickCleanStatus = "已释放 \(ByteSize.humanReadable(result.freedBytes))"
+        isCleaning = false
+        disk = DiskOverviewService.load()
+        MacLog.app.infoPub("[菜单栏] 快速清理完成：\(result.movedCount) 项 \(ByteSize.humanReadable(result.freedBytes))")
     }
 }
 

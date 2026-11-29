@@ -9,42 +9,47 @@
 HuggingFace/Ollama 模型、Playwright/Puppeteer 浏览器内核、MCP 缓存……
 **没有任何一款工具系统化覆盖这些目录** —— 这就是 MacClear 要解决的事。
 
-## ✨ 功能规划
+## ✨ 功能（v0.1.0 已全部实现）
 
 | 模块 | 说明 | 状态 |
 |---|---|---|
-| 📊 概览仪表盘 | 磁盘环形图 + 各模块可回收空间预估 | 📋 规划中 |
-| 🧹 系统垃圾清理 | 系统缓存/日志、Xcode、包管理器、浏览器缓存，规则驱动 | 📋 规划中 |
-| 🤖 AI 缓存清理 | Claude Code / Codex / Cursor / Ollama / HF / MCP 等目录扫描与清理 | 📋 规划中 |
-| 📦 应用卸载 | 全残留路径扫描 + 孤儿残留检测，支持撤销 | 📋 规划中 |
-| 📁 大文件扫描 | 元数据级并发遍历，云盘占位文件感知 | 📋 规划中 |
-| 🔁 重复文件 | 三阶段哈希（尺寸 → 部分哈希 → 全量哈希） | 📋 规划中 |
-| 🖼️ 图片管理 | 相似图聚类（感知哈希）、截图清理、照片图库接入 | 📋 规划中 |
-| 🗑️ 恢复站 | 删除先入受管废纸篓，保留 30 天，可单条还原 | 📋 规划中 |
+| 📊 概览仪表盘 | 磁盘环形图 + 系统垃圾快速估算 + 模块入口 | ✅ |
+| 🧹 系统垃圾清理 | 17 条内置规则（缓存/日志/Xcode/npm/uv/浏览器…），规则 JSON 外置可热更新 | ✅ |
+| 🤖 AI 缓存清理 | **核心差异化**：15 个 AI 工具注册表（Claude Code/Codex/Cursor/ZCode/Ollama/HF/Playwright/MCP…），5 种清理模式，占用检测 | ✅ |
+| 📦 应用卸载 | 三目录应用发现 + 20 位置残留匹配（3 种策略）+ plist 备份 + 全流程可还原 | ✅ |
+| 📁 大文件扫描 | 元数据级遍历，阈值可选（50MB~1GB），QuickLook 预览，iCloud 占位自动标记 | ✅ |
+| 🔁 重复文件 | 三阶段哈希（尺寸→部分指纹→全量 SHA256），保留建议 | ✅ |
+| 🖼️ 图片管理 | dHash 感知哈希相似图聚类 + 截图收集清理，缩略图网格 | ✅ |
+| 🗑️ 恢复站 | 所有删除先入受管废纸篓，保留 30 天，单条还原 | ✅ |
+| 🧷 菜单栏常驻 | 磁盘余量显示 + 一键快速清理安全垃圾 | ✅ |
+| ⌨️ CLI | `macclear overview/scan/ai/clean/restore` 全套子命令 | ✅ |
 
-## 🛡️ 安全模型
-
-- **三级安全分类**：✅ safe（默认勾选）/ ⚠️ review（默认不勾）/ 🔒 danger（锁定，需设置中显式解锁）
-- **先看清单再动手**：所有模块默认 dry-run 视图，不做裸的"一键全清"
-- **可撤销**：删除一律先进应用自管废纸篓（30 天），Preferences 删除前自动备份
-- **系统保护区**：SIP 目录、`/System`、运行中应用数据，引擎层硬拒绝
-- **全量审计日志**：每次清理的路径/大小/结果可回看
+**安全模型**：三级安全分类（✅ safe 默认勾选 / ⚠️ review 默认不勾 / 🔒 danger 设置中解锁）→ 白名单最高优先级 → 系统保护区硬防线（SIP/系统目录/主目录）→ 全部删除进恢复区 30 天可还原 → Preferences 删除前自动备份 → 全量中文审计日志（Console.app 过滤 `com.danson.macclear`）。
 
 ## 🧰 技术栈
 
-- Swift 6 + SwiftUI，原生 macOS 14+（不跨平台）
-- SMAppService 特权 helper（`/Library` 等系统路径操作）
-- xxHash3 内容去重 + 感知哈希相似图检测
-- 规则外置 JSON，支持热更新
-- 分发：Developer ID 签名 + 公证 + Homebrew Cask
+- Swift 6.1（SwiftPM 多模块），原生 macOS 14+，零第三方依赖
+- 模块：`MacClearCore` / `RestoreKit` / `RuleKit` / `ScannerKit` / `UninstallKit` / `AgentRegistryKit` / `HashKit` / `MacClearServices` + GUI/CLI 双入口
+- os.Logger 中文结构化日志；CryptoKit SHA256；自实现 dHash 感知哈希
+- 40 个 Swift Testing 单元测试
 
-## 🗺️ 路线图
+## 🚀 构建运行
 
-- **M0** 项目骨架：扫描引擎 + 规则引擎 + 恢复站
-- **M1** 应用卸载全流程 + 残留/孤儿扫描
-- **M2** AI 缓存清理模块 + 大文件扫描
-- **M3** 重复文件 + 图片管理
-- **M4** 菜单栏常驻、CLI、规则远程更新，发布 v1.0
+```bash
+# 依赖：Command Line Tools 或完整 Xcode（Swift 5.10+）
+swift build                      # 构建
+swift test                       # 测试（40 个）
+bash Scripts/make_app.sh release # 打包 dist/MacClear.app（ad-hoc 签名）
+open dist/MacClear.app           # 运行
+.build/debug/macclear scan       # CLI 扫描预览
+```
+
+## 🗺️ 后续路线
+
+- SMAppService 特权 helper 替代 osascript 提权（正式分发前）
+- AI 规则 JSON 外置 + 远程热更新
+- 照片图库（PhotoKit）接入、连拍识别
+- App 图标 / Developer ID 签名公证 / Homebrew Cask 发布
 
 ## 📖 文档
 
