@@ -65,6 +65,15 @@
 5. **安装引导**：设置页「安装辅助工具」按钮 → SMAppService.daemon.register → 状态展示（未安装/已安装/需更新）；卸载 unregister
 6. 顺带任务：GitHub Actions CI（build+test）、AI 规则 JSON 热更新、照片图库 PhotoKit
 7. 手动维护任务：handoff 文档、README/CHANGELOG 同步
+8. **权限引导（用户需求）**：检测完全磁盘访问状态（尝试读受保护文件探测），未授权时显示引导卡片（跳转系统设置 → 隐私与安全性 → 完全磁盘访问权限），列出需要 FDA 的功能清单
+9. **扫描结果索引缓存（用户需求，重要）**：避免每次重复全盘扫描——
+   a) 扫描完成时把「目录快照」写入索引（JSON/SQLite：路径、子项 mtime+size 摘要、扫描时间）
+   b) 下次扫描：目录 mtime 未变 → 直接复用上次该子树的记录（短路）；变了 → 只重扫该子树
+   c) 失效策略：FSEvents 监听范围内目录变更（增量失效），或简单按 24h 过期
+   d) 实现位置：ScannerKit 新增 ScanIndexCache（JSON 文件存 ~/Library/Application Support/MacClean/ScanIndex/）
+10. **重复文件结果页大改版（参照柠檬截图，用户需求）**：顶部大数字统计（总重复体积/已勾选统计）+ 分类 tabs（全部/音频/视频/文档/图片/其他）+ 左侧组列表（组名/共 N 项/已选 X MB）+ 右侧预览面板（图片视频缩略图）+ 智能选择开关 + 预览模式开关 + 返回/立即清理底部栏
+11. **大文件页已接 ScopePicker（本轮完成）**：默认 6 目录，不再全盘扫描
+
 
 （历史计划备份）1. 推送代码后补 CI；2. SMAppService 特权 helper；3. AI 规则热更新/PhotoKit；4. 签名公证与 Homebrew
 

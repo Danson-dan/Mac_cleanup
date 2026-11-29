@@ -39,6 +39,8 @@ struct MacCleanCLI {
                 try await runScan()
             case "ai":
                 try await runAgentScan()
+            case "large":
+                try await runLargeScan()
             case "clean":
                 let assumeYes = arguments.contains("--yes")
                 try await runClean(assumeYes: assumeYes, restoreBin: restoreBin)
@@ -84,6 +86,16 @@ struct MacCleanCLI {
         print("")
         print("执行 `macclean clean` 清理安全项（danger/review 项需在 GUI 中确认）")
         MacLog.cli.infoPub("[CLI] scan 命令完成：\(result.items.count) 项")
+    }
+
+    /// large：大文件扫描诊断
+    private static func runLargeScan() async throws {
+        print("📁 正在扫描大文件（≥100MB）…")
+        let result = await LargeFileService.scan(minFileSize: 100 * 1024 * 1024)
+        print("📁 发现 \(result.items.count) 个大文件，合计 \(ByteSize.humanReadable(result.items.reduce(0) { $0 + $1.sizeBytes }))")
+        for item in result.items.prefix(10) {
+            print("  \(ByteSize.humanReadable(item.sizeBytes))  \(item.path.path)")
+        }
     }
 
     /// ai：扫描 AI 工具目录（只读报告）

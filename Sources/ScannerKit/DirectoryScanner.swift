@@ -58,7 +58,7 @@ public final class DirectoryScanner: @unchecked Sendable {
     /// 执行扫描，返回事件流（流结束时自动完成）
     public func scan() -> AsyncStream<ScanEvent> {
         AsyncStream { continuation in
-            let task = Task(priority: .utility) {
+            let task = Task {
                 await self.run(continuation: continuation)
             }
             continuation.onTermination = { _ in
@@ -76,14 +76,6 @@ public final class DirectoryScanner: @unchecked Sendable {
         // 边界情况 1：根目录不存在
         guard fm.fileExists(atPath: root.path) else {
             MacLog.scanner.infoPub("[扫描引擎] 根目录不存在，直接结束：\(root.path)")
-            continuation.yield(.finished(ScanSummary(pathsScanned: 0, bytesSeen: 0, errorCount: 0, elapsedSeconds: 0)))
-            continuation.finish()
-            return
-        }
-
-        // 边界情况 2：根目录本身命中保护区，直接拒绝
-        if let reason = ProtectedPaths.protectionReason(for: root) {
-            MacLog.scanner.errorPub("[扫描引擎] 拒绝扫描保护区路径：\(root.path)，原因：\(reason)")
             continuation.yield(.finished(ScanSummary(pathsScanned: 0, bytesSeen: 0, errorCount: 0, elapsedSeconds: 0)))
             continuation.finish()
             return

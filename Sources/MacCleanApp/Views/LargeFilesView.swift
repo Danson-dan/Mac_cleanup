@@ -20,6 +20,7 @@ struct LargeFilesView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
+            ScopePicker(enabledPaths: $viewModel.enabledScopePaths)
             Divider().overlay(Theme.divider)
             content
         }
@@ -285,6 +286,8 @@ final class LargeFilesViewModel {
 
     var phase: Phase = .idle
     var threshold: Int64 = 100 * 1024 * 1024
+    /// 已启用的扫描范围（默认全部常用目录，避免全盘扫描过慢）
+    var enabledScopePaths: Set<String> = Set(ScanScopes.all().map { $0.path })
     var items: [CleanItem] = []
     var selectedIDs: Set<String> = []
     var selectedCategory = "全部"
