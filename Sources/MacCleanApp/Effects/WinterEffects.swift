@@ -105,36 +105,70 @@ struct SnowParticle: Identifiable {
     let speed: Double    // 每秒下落（0~1 屏高比例）
     let sway: Double     // 摇摆幅度
     let phase: Double
+    /// 层级：0 远景小点 / 1 中景圆片 / 2 近景大雪花
+    var tier: Int
+    var spin: Double
 }
 
-/// 全屏下雪层
+/// 全屏下雪层 —— 位置为时间纯函数（无状态，必然流动）；三层雪花营造景深
 struct SnowfallView: View {
-    @State private var particles: [SnowParticle] = (0..<220).map { index in
-        SnowParticle(
-            id: index,
-            x: Double.random(in: 0...1),
-            y: Double.random(in: 0...1),
-            size: Double.random(in: 2...7),
-            speed: Double.random(in: 0.03...0.10),
-            sway: Double.random(in: 12...30),
-            phase: Double.random(in: 0...6.28)
-        )
-    }
+    /// 三层粒子生成
+    @State private var particles: [SnowParticle] = {
+        var list: [SnowParticle] = []
+        for index in 0..<220 {
+            let tier = index < 110 ? 0 : (index < 180 ? 1 : 2)
+            var size = 6.0
+            var speed = 0.06
+            if tier == 0 {
+                size = Double.random(in: 1.5...3)
+                speed = Double.random(in: 0.025...0.05)
+            } else if tier == 1 {
+                size = Double.random(in: 5...9)
+                speed = Double.random(in: 0.05...0.09)
+            } else {
+                size = Double.random(in: 13...24)
+                speed = Double.random(in: 0.09...0.16)
+            }
+            list.append(SnowParticle(
+                id: index,
+                x: Double.random(in: 0...1),
+                y: Double.random(in: 0...1),
+                size: size,
+                speed: speed,
+                sway: Double.random(in: 14...34),
+                phase: Double.random(in: 0...6.28),
+                tier: tier,
+                spin: Double.random(in: -1.2...1.2)
+            ))
+        }
+        return list
+    }()
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
             Canvas { context, size in
                 let t = Date().timeIntervalSinceReferenceDate
-                let gust = t < WinterEffectsController.shared.gustUntil ? 2.4 : 1.0
-                for index in particles.indices {
-                    var p = particles[index]
-                    p.y += p.speed * gust / 60
-                    if p.y > 1.02 { p.y = -0.02; p.x = Double.random(in: 0...1) }
-                    let x = (p.x + sin(t * 1.4 + p.phase) * p.sway / size.width) * size.width
-                    let y = p.y * size.height
-                    let rect = CGRect(x: x, y: y, width: p.size, height: p.size)
-                    let opacity = 0.9 - (p.size - 2) * 0.09
-                    context.fill(Path(ellipseIn: rect.applying(CGAffineTransform(scaleX: 1, y: 0.72))), with: .color(.white.opacity(opacity)))
+                let gust = t < WinterEffectsController.shared.gustUntil ? 2.6 : 1.0
+                for p in particles {
+                    // 位置 = 时间纯函数（取模循环下落）
+                    let y = (p.y + t * p.speed * gust).truncatingRemainder(dividingBy: 1.1) * size.height
+                    let x = (p.x + sin(t * 1.2 + p.phase) * p.sway / size.width) * size.width
+
+                    switch p.tier {
+                    case 2:
+                        // 近景：大雪粒（圆点 + 光环）
+                        let rect = CGRect(x: x - p.size / 2, y: y - p.size / 2, width: p.size, height: p.size)
+                        context.opacity = 0.9
+                        context.fill(Path(ellipseIn: rect.applying(CGAffineTransform(scaleX: 1, y: 0.8))), with: .color(.white))
+                        context.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.6)), lineWidth: 1.2)
+                        context.opacity = 1
+                    case 1:
+                        let rect = CGRect(x: x - p.size / 2, y: y - p.size / 2, width: p.size, height: p.size)
+                        context.fill(Path(ellipseIn: rect.applying(CGAffineTransform(scaleX: 1, y: 0.75))), with: .color(.white.opacity(0.8)))
+                    default:
+                        let rect = CGRect(x: x, y: y, width: p.size, height: p.size)
+                        context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.45)))
+                    }
                 }
             }
         }
@@ -184,8 +218,8 @@ struct PlowView: View {
                 ))
 
                 // 画挖雪机（emoji，车头方向向右）
-                let truckY = size.height - 26
-                context.draw(Text("🚜").font(.system(size: 30)), at: CGPoint(x: plowX, y: truckY))
+                let truckY = size.height - 120
+                context.draw(Text("🚜").font(.system(size: 56)), at: CGPoint(x: plowX, y: truckY))
             }
         }
         .allowsHitTesting(false)
