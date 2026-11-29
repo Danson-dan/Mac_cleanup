@@ -142,10 +142,8 @@ struct MainView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
-                // 设置齿轮（右上角）
-                Button {
-                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                } label: {
+                // 设置齿轮（右上角，SettingsLink 打开设置窗口）
+                SettingsLink {
                     Image(systemName: "gearshape.fill")
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.textSecondary)
