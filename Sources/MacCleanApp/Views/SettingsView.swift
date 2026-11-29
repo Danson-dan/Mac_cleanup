@@ -18,6 +18,7 @@ struct SettingsView: View {
     @State private var dangerUnlocked = WhitelistManager.isDangerUnlocked
     /// 白名单
     @State private var whitelistPaths = WhitelistManager.allPaths()
+    @State private var winterEffects = WinterEffectsController.shared.enabled
 
     var body: some View {
         Form {
@@ -39,7 +40,17 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("危险项") {
+            Section("冬季特效") {
+            Toggle("全屏下雪 + 窗口积雪 + 挖雪机", isOn: $winterEffects)
+                .onChange(of: winterEffects) { _, newValue in
+                    WinterEffectsController.shared.enabled = newValue
+                }
+            Text("彩蛋功能：整个屏幕飘雪，窗口顶部积雪，抖动窗口雪会掉落，底部雪地由挖雪机开路")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+
+        Section("危险项") {
                 Toggle("解锁 danger 级清理项", isOn: $dangerUnlocked)
                     .onChange(of: dangerUnlocked) { _, newValue in
                         WhitelistManager.isDangerUnlocked = newValue

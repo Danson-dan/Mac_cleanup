@@ -28,6 +28,11 @@ struct MainView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
+        .overlay(alignment: .top) {
+            if WinterEffectsController.shared.enabled {
+                SnowCapView()
+            }
+        }
     }
 
     // MARK: - 左侧品牌渐变面板
