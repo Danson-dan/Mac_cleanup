@@ -10,6 +10,7 @@
 **正在做什么**：按用户反馈迭代 —— ① 全局 Clear→Clean 改名；② 取消自动扫描；③ 扫描进度表 + 路径滚动；④ 图标调整。
 
 **已完成（本轮）**：
+- **应用图标**：用户设计稿 PNG → 探测发现棋盘格烙进像素(a=255) → Swift 脚本圆角蒙版裁切(内缩4.5%/圆角23%) → iconset 全尺寸 → iconutil 合成 AppIcon.icns → make_app.sh 装入 Contents/Resources + CFBundleIconFile
 - **改名**：MacClear→MacClean 全量替换（包名/模块目录/CLI `macclean`/bundle id `com.danson.macclean`/日志子系统/UserDefaults 键/AppSupport 路径/README/HANDOFF/打包产物 dist/MacClean.app）
 - **取消自动扫描**：系统清理/AI 缓存/重复文件/图片管理 4 页移除进入自动扫描与 scanIfNeeded；卸载页选中应用不再自动扫残留，改为显式"扫描残留"按钮
 - **扫描进度体验**：新增 ScanningView 组件（进度指示 + 终端风格滚动状态行，保留最近 8 条）；RuleEvaluator/AgentScanner/DirectorySizer/SystemClean/LargeFile/Duplicate（三阶段含计数器 ProgressCounter）/ImageCleanup 全链路 onProgress 回调

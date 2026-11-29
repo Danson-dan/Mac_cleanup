@@ -26,8 +26,16 @@ echo "🚀 [打包] 二进制：$BINARY_PATH"
 # 组装 bundle 结构
 echo "🚀 [打包] 组装 $APP_BUNDLE"
 rm -rf "$APP_BUNDLE"
-mkdir -p "$APP_BUNDLE/Contents/MacOS"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 cp "$BINARY_PATH" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+
+# 拷贝应用图标（assets/AppIcon.icns，源图 assets/AppIcon-Source.png）
+if [ -f "$ROOT_DIR/assets/AppIcon.icns" ]; then
+    cp "$ROOT_DIR/assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+    echo "🚀 [打包] 应用图标已装入"
+else
+    echo "⚠️  [打包] 缺少 assets/AppIcon.icns，图标跳过"
+fi
 
 # 写 Info.plist（应用身份信息）
 cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
@@ -43,6 +51,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <string>com.danson.macclean</string>
     <key>CFBundleExecutable</key>
     <string>MacClean</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
