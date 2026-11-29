@@ -67,9 +67,9 @@ final class WinterEffectsController {
             let panel = makeOverlayPanel(screen: mainScreen)
             panel.contentView = NSHostingView(rootView: PlowView().ignoresSafeArea())
             panel.orderFrontRegardless()
-        panel.setFrame(screen.frame, display: true)
+            panel.setFrame(mainScreen.frame, display: true)
         panel.displayIfNeeded()
-        overlayWindows.append(panel)
+            overlayWindows.append(panel)
         }
         MacLog.app.infoPub("[特效] 覆盖窗已创建：\(overlayWindows.count) 个")
     }
