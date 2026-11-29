@@ -21,6 +21,23 @@ public enum PrivilegedMover {
 
     /// 把一组系统域路径提权移入暂存区
     /// - Parameter paths: 绝对路径列表
+    /// 提权执行拼接好的 shell 命令（PlistBuddy 等；调用方负责命令安全）
+    public static func runAdminCommand(_ script: String) async throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        let escaped = "'" + script.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        process.arguments = ["-e", "do shell script \(escaped) with administrator privileges"]
+        try process.run()
+        let exitCode: Int32 = await withCheckedContinuation { continuation in
+            process.terminationHandler = { task in
+                continuation.resume(returning: task.terminationStatus)
+            }
+        }
+        guard exitCode == 0 else {
+            throw MacCleanError.permissionDenied("管理员授权执行失败（退出码 \(exitCode)）")
+        }
+    }
+
     /// - Returns: 成功移入暂存区的路径
     /// - Throws: 用户取消授权 / 执行失败
     public static func moveWithAdmin(paths: [String]) async throws -> [String] {
