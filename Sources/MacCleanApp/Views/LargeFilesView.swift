@@ -344,7 +344,7 @@ final class LargeFilesViewModel {
     func startScan() async {
         phase = .scanning
         selectedIDs = []
-        progressLines = []
+        progressLines = ["[启动] 开始扫描主目录…"]
         let result = await LargeFileService.scan(minFileSize: threshold, onProgress: makeProgressCallback())
         items = result.items
         selectedCategory = "全部"

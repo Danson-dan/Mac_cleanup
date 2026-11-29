@@ -47,7 +47,7 @@ public final class DuplicateService: @unchecked Sendable {
         onProgress: (@Sendable (String) -> Void)? = nil
     ) async -> [DuplicateGroup] {
         let startTime = Date()
-        let scanRoots = roots ?? [
+        let scanRoots = (roots?.isEmpty == false) ? roots! : [
             URL(fileURLWithPath: NSHomeDirectory() + "/Desktop"),
             URL(fileURLWithPath: NSHomeDirectory() + "/Documents"),
             URL(fileURLWithPath: NSHomeDirectory() + "/Downloads"),
