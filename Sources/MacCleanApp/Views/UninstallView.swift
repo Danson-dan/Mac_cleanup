@@ -17,13 +17,15 @@ struct UninstallView: View {
     @State private var viewModel = UninstallViewModel()
 
     var body: some View {
-        NavigationSplitView {
+        HStack(spacing: 0) {
             appList
-        } detail: {
+                .frame(width: 290)
+            Rectangle()
+                .fill(Theme.divider)
+                .frame(width: 1)
             detailPane
         }
-        .navigationTitle("应用卸载")
-        .searchable(text: $viewModel.searchText, placement: .sidebar, prompt: "搜索应用")
+
         .confirmationDialog(
             "确认卸载 \(viewModel.selectedApp?.displayName ?? "")",
             isPresented: $viewModel.showConfirm,
@@ -44,20 +46,37 @@ struct UninstallView: View {
     // MARK: - 应用列表
 
     private var appList: some View {
-        List(viewModel.filteredApps, selection: $viewModel.selectedApp) { app in
-            AppListRow(app: app, isRunning: viewModel.isRunning(app))
-                .tag(app)
-        }
-        .listStyle(.sidebar)
-        .overlay {
-            if viewModel.isLoadingApps {
-                ProgressView("正在发现应用…")
-            } else if viewModel.filteredApps.isEmpty {
-                Text("没有匹配的应用")
-                    .foregroundStyle(.secondary)
+        VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textTertiary)
+                TextField("搜索应用", text: $viewModel.searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13))
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 9))
+            .padding(.horizontal, 12)
+            .padding(.top, 12)
+
+            List(viewModel.filteredApps, selection: $viewModel.selectedApp) { app in
+                AppListRow(app: app, isRunning: viewModel.isRunning(app))
+                    .tag(app)
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .overlay {
+                if viewModel.isLoadingApps {
+                    ProgressView("正在发现应用…")
+                } else if viewModel.filteredApps.isEmpty {
+                    Text("没有匹配的应用")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .task { await viewModel.loadApps() }
         }
-        .task { await viewModel.loadApps() }
     }
 
     // MARK: - 右侧详情
@@ -173,6 +192,7 @@ struct UninstallView: View {
             }
         }
         .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Text("已选 \(viewModel.selectedLeftovers.count) 项 / \(ByteSize.humanReadable(viewModel.selectedBytes))")

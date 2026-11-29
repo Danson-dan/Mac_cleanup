@@ -121,6 +121,7 @@ struct ImagesView: View {
             }
         }
         .listStyle(.inset)
+            .scrollContentBackground(.hidden)
     }
 
     /// 截图列表
@@ -151,6 +152,7 @@ struct ImagesView: View {
             }
         }
         .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Button("全选") { viewModel.selectAllScreenshots() }

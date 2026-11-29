@@ -89,6 +89,7 @@ struct LargeFilesView: View {
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
             .quickLookPreview($viewModel.previewURL)
         } else {
             VStack(spacing: 12) {

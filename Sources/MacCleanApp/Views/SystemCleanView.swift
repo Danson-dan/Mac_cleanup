@@ -114,6 +114,7 @@ struct SystemCleanView: View {
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         } else if viewModel.phase == .scanning {
             ScanningView(statusLines: viewModel.progressLines, caption: "safe 级默认勾选，review 级需要你确认，全部进入恢复区可还原")
         } else {

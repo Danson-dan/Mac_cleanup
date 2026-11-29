@@ -10,6 +10,7 @@
 **正在做什么**：按用户反馈迭代 —— ① 全局 Clear→Clean 改名；② 取消自动扫描；③ 扫描进度表 + 路径滚动；④ 图标调整。
 
 **已完成（本轮）**：
+- **UI 重构（参照用户设计稿）**：左侧 300pt 渐变品牌栏（logo/轻量清理/六边形主视觉/slogan/开始扫描 CTA）+ 右侧深空背景双列玻璃卡片网格（8 模块）；二级页统一 PageHeader（返回+标题）；全局暗色 preferredColorScheme(.dark)；Theme.swift 色板（bg 0x0B1220/面板渐变/青蓝 CTA/玻璃卡片）；卸载页 NavigationSplitView→自定义 HStack+内嵌搜索框；删除 DashboardView（首页网格替代）
 - **应用图标**：用户设计稿 PNG → 探测发现棋盘格烙进像素(a=255) → Swift 脚本圆角蒙版裁切(内缩4.5%/圆角23%) → iconset 全尺寸 → iconutil 合成 AppIcon.icns → make_app.sh 装入 Contents/Resources + CFBundleIconFile
 - **改名**：MacClear→MacClean 全量替换（包名/模块目录/CLI `macclean`/bundle id `com.danson.macclean`/日志子系统/UserDefaults 键/AppSupport 路径/README/HANDOFF/打包产物 dist/MacClean.app）
 - **取消自动扫描**：系统清理/AI 缓存/重复文件/图片管理 4 页移除进入自动扫描与 scanIfNeeded；卸载页选中应用不再自动扫残留，改为显式"扫描残留"按钮

@@ -89,6 +89,7 @@ struct DuplicatesView: View {
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         } else if viewModel.phase == .scanning {
             ScanningView(statusLines: viewModel.progressLines, caption: "范围：桌面 / 文档 / 下载 / 图片 / 影片 / 音乐 · 阈值 1MB")
         } else {

@@ -21,7 +21,8 @@ struct MacCleanApp: App {
         WindowGroup(id: "main") {
             MainView()
                 .environment(appViewModel)
-                .frame(minWidth: 980, minHeight: 640)
+                .frame(minWidth: 1020, minHeight: 680)
+                .preferredColorScheme(.dark)
         }
 
         Settings {
@@ -113,8 +114,8 @@ struct MenuBarContentView: View {
 @MainActor
 final class AppViewModel {
 
-    /// 当前选中页面
-    var page: Page = .dashboard
+    /// 当前选中页面（nil = 首页网格）
+    var page: Page?
 
     /// 全局唯一恢复区（所有模块共用，保证清单一致）
     let restoreBin = RestoreBin()
@@ -136,7 +137,6 @@ final class AppViewModel {
 
 /// 侧边栏页面枚举
 enum Page: String, Hashable, CaseIterable {
-    case dashboard = "概览"
     case systemClean = "系统清理"
     case aiCache = "AI 缓存"
     case uninstall = "应用卸载"
@@ -148,7 +148,6 @@ enum Page: String, Hashable, CaseIterable {
     /// SF Symbol 图标
     var symbolName: String {
         switch self {
-        case .dashboard: return "house.fill"          // 概览：主页图标
         case .systemClean: return "sparkles"
         case .aiCache: return "cpu"
         case .uninstall: return "shippingbox"
@@ -162,7 +161,6 @@ enum Page: String, Hashable, CaseIterable {
     /// 中文描述（侧边栏副标题）
     var subtitle: String {
         switch self {
-        case .dashboard: return "磁盘与可回收空间总览"
         case .systemClean: return "缓存/日志/开发工具垃圾"
         case .aiCache: return "AI 工具目录扫描与清理"
         case .uninstall: return "卸载应用并清理残留"

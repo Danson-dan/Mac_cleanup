@@ -92,6 +92,7 @@ struct AICacheView: View {
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         } else if viewModel.phase == .scanning || viewModel.phase == .cleaning {
             ScanningView(statusLines: viewModel.progressLines)
         } else {

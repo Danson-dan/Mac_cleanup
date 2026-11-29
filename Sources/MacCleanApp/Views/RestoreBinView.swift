@@ -81,6 +81,7 @@ struct RestoreBinView: View {
             }
         }
         .listStyle(.inset)
+            .scrollContentBackground(.hidden)
     }
 
     /// 空状态
