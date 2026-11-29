@@ -118,10 +118,21 @@ struct LaunchItemsView: View {
     private func groupRow(_ group: LaunchAppGroup) -> some View {
         HStack(spacing: 14) {
             // 应用图标（模糊匹配 /Applications）
-            Image(nsImage: AppIconLookup.icon(forAppName: group.appName))
-                .resizable()
+            if AppIconLookup.hasApp(group.appName) {
+                Image(nsImage: AppIconLookup.icon(forAppName: group.appName))
+                    .resizable()
+                    .frame(width: 34, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Theme.tint(for: .launchItems).opacity(0.14))
+                    Image(systemName: "doc.badge.gearshape")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.tint(for: .launchItems))
+                }
                 .frame(width: 34, height: 34)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
 
             Text(group.appName)
                 .font(.system(size: 14, weight: .semibold))
@@ -234,6 +245,16 @@ struct LaunchItemsView: View {
 
 /// 应用图标模糊查找（在常见应用目录按名称包含匹配）
 enum AppIconLookup {
+    static func hasApp(_ name: String) -> Bool {
+        let fm = FileManager.default
+        let key = name.lowercased()
+        for dir in ["/Applications", NSHomeDirectory() + "/Applications", "/System/Applications"] {
+            guard let children = try? fm.contentsOfDirectory(atPath: dir) else { continue }
+            if children.contains(where: { $0.hasSuffix(".app") && $0.lowercased().contains(key) }) { return true }
+        }
+        return false
+    }
+
     static func icon(forAppName name: String) -> NSImage {
         let fm = FileManager.default
         let dirs = ["/Applications", NSHomeDirectory() + "/Applications", "/System/Applications"]
