@@ -113,6 +113,7 @@ struct LargeFileRow: View {
     let isSelected: Bool
     let onToggle: () -> Void
     let onPreview: () -> Void
+    @State private var showDetail = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -158,9 +159,15 @@ struct LargeFileRow: View {
                 .font(.body.monospacedDigit())
                 .frame(minWidth: 85, alignment: .trailing)
         }
+        .contentShape(Rectangle())
+        .onTapGesture { showDetail = true }
+        .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
         .padding(.vertical, 2)
     }
 }
+
+    // 点击行查看详情
+    var detailTap: some View { EmptyView() }
 
 /// 大文件页视图模型
 @Observable

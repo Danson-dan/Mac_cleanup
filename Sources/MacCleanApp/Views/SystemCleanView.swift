@@ -138,6 +138,7 @@ struct CleanItemRow: View {
     let item: CleanItem
     let isSelected: Bool
     let onToggle: () -> Void
+    @State private var showDetail = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -167,7 +168,10 @@ struct CleanItemRow: View {
                 .font(.body.monospacedDigit())
                 .frame(minWidth: 80, alignment: .trailing)
         }
-        .padding(.vertical, 2)
+                .contentShape(Rectangle())
+        .onTapGesture { showDetail = true }
+        .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
+.padding(.vertical, 2)
     }
 }
 

@@ -114,6 +114,7 @@ struct DuplicateFileRow: View {
     let isKeepCandidate: Bool
     let isSelected: Bool
     let onToggle: () -> Void
+    @State private var showDetail = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -145,6 +146,9 @@ struct DuplicateFileRow: View {
                 .font(.body.monospacedDigit())
                 .frame(minWidth: 80, alignment: .trailing)
         }
+        .contentShape(Rectangle())
+        .onTapGesture { showDetail = true }
+        .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: file) }
         .padding(.vertical, 2)
     }
 }

@@ -10,6 +10,8 @@
 **正在做什么**：按用户反馈迭代 —— ① 全局 Clear→Clean 改名；② 取消自动扫描；③ 扫描进度表 + 路径滚动；④ 图标调整。
 
 **已完成（本轮）**：
+- **条目详情**：扫描结果点击任意行弹出详情面板（完整路径可复制/大小/类型/修改时间/安全等级/备注），支持「在 Finder 中显示」（不存在时降级父目录）与「用默认应用打开」；已接入系统清理/大文件/重复文件行，AI 缓存与恢复区行内加 Finder 定位按钮
+- **文档去个人化**：所有 .md 的"本机实测"表述改为"示例数据（演示用例）"，移除个人机器信息（路径均通用 ~/ 形式）
 - **UI 重构（参照用户设计稿）**：左侧 300pt 渐变品牌栏（logo/轻量清理/六边形主视觉/slogan/开始扫描 CTA）+ 右侧深空背景双列玻璃卡片网格（8 模块）；二级页统一 PageHeader（返回+标题）；全局暗色 preferredColorScheme(.dark)；Theme.swift 色板（bg 0x0B1220/面板渐变/青蓝 CTA/玻璃卡片）；卸载页 NavigationSplitView→自定义 HStack+内嵌搜索框；删除 DashboardView（首页网格替代）
 - **应用图标**：用户设计稿 PNG → 探测发现棋盘格烙进像素(a=255) → Swift 脚本圆角蒙版裁切(内缩4.5%/圆角23%) → iconset 全尺寸 → iconutil 合成 AppIcon.icns → make_app.sh 装入 Contents/Resources + CFBundleIconFile
 - **改名**：MacClear→MacClean 全量替换（包名/模块目录/CLI `macclean`/bundle id `com.danson.macclean`/日志子系统/UserDefaults 键/AppSupport 路径/README/HANDOFF/打包产物 dist/MacClean.app）
@@ -29,7 +31,7 @@
 - **M4 打磨**：菜单栏常驻（磁盘余量 + 一键快速清理）、release 打包（`Scripts/make_app.sh`，ad-hoc 签名）
 - **测试**：40 个 Swift Testing 单元测试全绿
 - **文档**：README/CHANGELOG/HANDOFF 同步至交付状态
-- 应用已在本机运行（dist/MacClean.app，release 构建）
+- 应用已在开发机运行（dist/MacClean.app，release 构建）
 
 **卡在哪里**：
 - （已解决 2026-11-29）GitHub SSH 公钥已绑定，remote 已切 git.com:Danson-dan/Mac_cleanup.git，v0.2.0 及全部历史已推送
@@ -58,4 +60,4 @@
 ## 2026-11-29 · 会话 1-2（历史）
 
 - 项目立项、竞品调研（Mole/Pearcleaner/Czkawka）、DESIGN.md v0.1、仓库接入 GitHub（GPL-3.0）、README/CHANGELOG/HANDOFF 建立、编码规范确定（中文注释/@Author 文件头/完善日志/先思路后代码）
-- 本机实测数据：~/.cache 9.7G（uv 4.9G/codex-runtimes 3.5G）、npm 8.1G、Docker 55G、codex 1.2G、cursor 1.5G、zcode 1.8G
+- 示例扫描数据（演示用例）：~/.cache 9.7G（uv 4.9G/codex-runtimes 3.5G）、npm 8.1G、Docker 55G、codex 1.2G、cursor 1.5G、zcode 1.8G

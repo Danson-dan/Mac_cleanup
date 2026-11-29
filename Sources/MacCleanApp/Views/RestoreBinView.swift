@@ -71,6 +71,13 @@ struct RestoreBinView: View {
                     Text(ByteSize.humanReadable(entry.sizeBytes))
                         .font(.body.monospacedDigit())
                         .foregroundStyle(.secondary)
+                    Button {
+                        FinderReveal.reveal(URL(fileURLWithPath: entry.trashPath))
+                    } label: {
+                        Image(systemName: "folder")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("在 Finder 中显示")
                     Button("还原") {
                         Task { await viewModel.restore(entryID: entry.id, bin: appViewModel.restoreBin) }
                     }

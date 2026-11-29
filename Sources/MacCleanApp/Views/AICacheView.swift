@@ -138,6 +138,16 @@ struct AgentResultRow: View {
                     .font(.caption2)
                     .foregroundStyle(.orange)
             }
+            Button {
+                let expanded = (result.displayPath as NSString).expandingTildeInPath
+                FinderReveal.reveal(URL(fileURLWithPath: expanded))
+            } label: {
+                Image(systemName: "folder")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .buttonStyle(.borderless)
+            .help("在 Finder 中显示")
             Text("\(result.fileCount) 项")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
