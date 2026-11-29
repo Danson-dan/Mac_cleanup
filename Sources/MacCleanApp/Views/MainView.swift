@@ -149,6 +149,7 @@ struct MainView: View {
                 }
                 .buttonStyle(.plain)
                 .help("设置")
+                SystemStatsStrip()
                 DiskUsageStrip()
             }
             .padding(.horizontal, 26)
@@ -197,6 +198,45 @@ struct MainView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .transition(.opacity)
+    }
+}
+
+/// 系统信息条（CPU/内存/温度/风扇，2 秒刷新）
+struct SystemStatsStrip: View {
+    /// 监控服务实例（持有 CPU tick 缓存与 SMC 连接）
+    @State private var monitor = SystemMonitorService()
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2)) { _ in
+            let stats = monitor.sample()
+            HStack(spacing: 14) {
+                stat(icon: "cpu.fill", label: "CPU", value: "\(Int(stats.cpuUsage * 100))%", tint: .white)
+                stat(icon: "memorychip.fill", label: "内存", value: "\(Int(stats.memoryUsage * 100))%", tint: .white)
+                stat(icon: "thermometer.medium", label: "温度", value: stats.cpuTemp.map { "\(Int($0))°C" } ?? "--", tint: tempColor(stats.cpuTemp))
+                stat(icon: "fan.desk", label: "风扇", value: stats.fanRPM.map { "\($0) RPM" } ?? "--", tint: .white)
+            }
+        }
+    }
+
+    /// 温度颜色（>80℃ 红，>65℃ 橙，其余正常）
+    private func tempColor(_ temp: Double?) -> Color {
+        guard let temp else { return .white }
+        if temp > 80 { return .red }
+        if temp > 65 { return .orange }
+        return .white
+    }
+
+    private func stat(icon: String, label: String, value: String, tint: Color) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 11))
+                .foregroundStyle(tint.opacity(0.8))
+            Text(value)
+                .font(.system(size: 12, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .help(label)
+        }
     }
 }
 
