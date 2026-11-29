@@ -36,7 +36,9 @@ struct UninstallView: View {
             Button("卸载并清理残留（可还原）", role: .destructive) { viewModel.startUninstall() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("应用本体 + \(viewModel.selectedLeftovers.count) 项残留将移入恢复区，保留 30 天可还原")
+            Text(viewModel.includeBundle
+                ? "应用本体 + \(viewModel.selectedLeftovers.count) 项残留将移入恢复区，保留 30 天可还原"
+                : "仅清理 \(viewModel.selectedLeftovers.count) 项残留（应用本体保留），保留 30 天可还原")
         }
         .alert("卸载完成", isPresented: $viewModel.showResultAlert) {
             Button("好的") { Task { await viewModel.loadApps() } }
@@ -174,9 +176,10 @@ struct UninstallView: View {
         List {
             // 应用本体（固定必选，不可取消）
             HStack(spacing: 12) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.green)
+                Toggle("", isOn: $viewModel.includeBundle)
+                    .toggleStyle(.checkbox)
+                    .labelsHidden()
+                    .help("勾选则卸载应用本体；不勾选仅清理残留")
                 VStack(alignment: .leading, spacing: 2) {
                     Text("应用本体")
                         .foregroundStyle(.white)
@@ -187,12 +190,12 @@ struct UninstallView: View {
                         .truncationMode(.middle)
                 }
                 Spacer()
-                Text("必选")
+                Text(viewModel.includeBundle ? "将卸载应用" : "仅清残留")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
-                    .background(.green.opacity(0.8), in: Capsule())
+                    .background(viewModel.includeBundle ? Color(hex: 0x3B82F6).opacity(0.9) : Color.gray.opacity(0.5), in: Capsule())
                 Text(ByteSize.humanReadable(viewModel.bundleSizeBytes))
                     .font(.body.monospacedDigit())
                     .foregroundStyle(.white)
@@ -233,7 +236,7 @@ struct UninstallView: View {
             .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
             HStack {
-                Text("已选 \(viewModel.selectedLeftovers.count) 项残留（应用本体必选）/ \(ByteSize.humanReadable(viewModel.selectedBytes))")
+                Text("已选 \(viewModel.selectedLeftovers.count) 项残留\(viewModel.includeBundle ? " + 本体" : "") / \(ByteSize.humanReadable(viewModel.selectedBytes + (viewModel.includeBundle ? viewModel.bundleSizeBytes : 0)))")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("全选") { viewModel.selectAll() }
@@ -301,6 +304,8 @@ final class UninstallViewModel {
     var leftovers: [CleanItem] = []
     /// 应用本体大小（选中时测量）
     var bundleSizeBytes: Int64 = 0
+    /// 是否卸载应用本体（默认不勾选 = 仅清理残留）
+    var includeBundle = false
     var selectedLeftoverIDs: Set<String> = []
     var showConfirm = false
     var showResultAlert = false
@@ -323,10 +328,11 @@ final class UninstallViewModel {
         return total
     }
 
-    /// 卸载按钮文案（系统应用置灰说明）
+    /// 卸载按钮文案（随勾选状态变化）
     var uninstallButtonTitle: String {
         guard let app = selectedApp else { return "卸载" }
-        return app.isSystem ? "系统应用不可卸载" : "卸载应用"
+        if app.isSystem { return "系统应用不可卸载" }
+        return includeBundle ? "卸载应用 + 清理残留" : "仅清理残留"
     }
 
     /// 是否允许卸载
@@ -355,6 +361,7 @@ final class UninstallViewModel {
         leftovers = []
         selectedLeftoverIDs = []
         bundleSizeBytes = 0
+        includeBundle = false
         phase = .idle
         Task { await scanLeftovers(for: app) }
     }
@@ -371,7 +378,7 @@ final class UninstallViewModel {
         leftovers = await service.scanLeftovers(for: app)
         guard selectedApp?.id == app.id else { return }
         // 默认勾选 safe 级；review 级等用户确认
-        selectedLeftoverIDs = Set(leftovers.filter { $0.safety.isDefaultSelected }.map { $0.id })
+        selectedLeftoverIDs = Set(leftovers.map { $0.id }) // 残留默认全选
         phase = .ready
         MacLog.app.infoPub("[卸载页] 残留扫描完成：\(leftovers.count) 项，默认勾选 \(selectedLeftoverIDs.count) 项")
     }

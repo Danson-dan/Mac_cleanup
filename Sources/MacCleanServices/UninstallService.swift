@@ -30,13 +30,15 @@ public final class UninstallService: @unchecked Sendable {
         await LeftoverScanner.scanLeftovers(for: app)
     }
 
-    /// 执行完整卸载
+    /// 执行卸载 / 残留清理
     /// - Parameters:
     ///   - app: 目标应用
-    ///   - leftovers: 用户勾选的残留项（来自 scanLeftovers 结果）
+    ///   - leftovers: 用户勾选的残留项
+    ///   - includeBundle: 是否卸载应用本体（false = 仅清理残留，应用保留）
     /// - Returns: 清理结果
-    public func uninstall(app: InstalledApp, leftovers: [CleanItem]) async -> CleanExecutionResult {
-        MacLog.uninstall.infoPub("[卸载] 开始卸载：\(app.displayName)（\(app.path.path)），勾选残留 \(leftovers.count) 项")
+    public func uninstall(app: InstalledApp, leftovers: [CleanItem], includeBundle: Bool = true) async -> CleanExecutionResult {
+        let bundleNote = includeBundle ? "卸载" : "保留"
+        MacLog.uninstall.infoPub("[卸载] 开始：\(app.displayName)（本体：\(bundleNote)），勾选残留 \(leftovers.count) 项")
 
         var skippedNotes: [String] = []
         var errorNotes: [String] = []
@@ -82,17 +84,21 @@ public final class UninstallService: @unchecked Sendable {
             }
         }
 
-        // 步骤 3：应用本体入恢复区
-        do {
-            let entries = try await restoreBin.moveIn(
-                items: [app.path],
-                kind: .appBundle,
-                sourceNote: "卸载应用：\(app.displayName)"
-            )
-            movedCount += entries.count
-            freedBytes += entries.reduce(Int64(0)) { $0 + $1.sizeBytes }
-        } catch {
-            errorNotes.append("应用本体移入恢复区失败：\(error.localizedDescription)")
+        // 步骤 3：应用本体入恢复区（includeBundle=false 时跳过，仅清理残留）
+        if includeBundle {
+            do {
+                let entries = try await restoreBin.moveIn(
+                    items: [app.path],
+                    kind: .appBundle,
+                    sourceNote: "卸载应用：\(app.displayName)"
+                )
+                movedCount += entries.count
+                freedBytes += entries.reduce(Int64(0)) { $0 + $1.sizeBytes }
+            } catch {
+                errorNotes.append("应用本体移入恢复区失败：\(error.localizedDescription)")
+            }
+        } else {
+            skippedNotes.append("应用本体保留（仅清理残留）")
         }
 
         // 步骤 4：残留分流清理（用户域直入 / 系统域提权）
@@ -133,7 +139,7 @@ public final class UninstallService: @unchecked Sendable {
         }
 
         let result = CleanExecutionResult(
-            attemptedCount: leftovers.count + 1,
+            attemptedCount: leftovers.count + (includeBundle ? 1 : 0),
             movedCount: movedCount,
             freedBytes: freedBytes,
             skippedNotes: skippedNotes,

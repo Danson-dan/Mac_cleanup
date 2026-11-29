@@ -22,6 +22,14 @@ struct AICacheView: View {
             content
         }
         .navigationTitle("AI 缓存清理")
+        .safeAreaInset(edge: .bottom) {
+            BottomActionBar(
+                reScan: { Task { await viewModel.startScan() } },
+                isScanning: viewModel.phase == .scanning,
+                isEnabled: !viewModel.selectedResults.isEmpty,
+                onClean: { viewModel.showConfirm = true }
+            )
+        }
         .confirmationDialog("确认清理 AI 缓存", isPresented: $viewModel.showConfirm, titleVisibility: .visible) {
             Button("移入恢复区（可还原）") { viewModel.startClean() }
             Button("取消", role: .cancel) {}
@@ -54,9 +62,6 @@ struct AICacheView: View {
                 Spacer()
                 Button("重新扫描") { Task { await viewModel.startScan() } }
                     .buttonStyle(.bordered)
-                Button("清理选中项") { viewModel.showConfirm = true }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(viewModel.selectedResults.isEmpty)
             case .cleaning:
                 ProgressView().controlSize(.small)
                 Text("正在移入恢复区…")

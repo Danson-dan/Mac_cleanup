@@ -22,6 +22,14 @@ struct SystemCleanView: View {
             content
         }
         .navigationTitle("系统清理")
+        .safeAreaInset(edge: .bottom) {
+            BottomActionBar(
+                reScan: { Task { await viewModel.startScan() } },
+                isScanning: viewModel.phase == .scanning,
+                isEnabled: !viewModel.selectedItems.isEmpty,
+                onClean: { viewModel.showConfirm = true }
+            )
+        }
         .confirmationDialog(
             "确认清理",
             isPresented: $viewModel.showConfirm,
@@ -62,9 +70,6 @@ struct SystemCleanView: View {
                 Spacer()
                 Button("重新扫描") { Task { await viewModel.startScan() } }
                     .buttonStyle(.bordered)
-                Button("清理选中项") { viewModel.showConfirm = true }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(viewModel.selectedItems.isEmpty)
             case .cleaning:
                 ProgressView().controlSize(.small)
                 Text("正在移入恢复区…")

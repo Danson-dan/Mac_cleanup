@@ -20,6 +20,14 @@ struct DuplicatesView: View {
             content
         }
         .navigationTitle("重复文件")
+        .safeAreaInset(edge: .bottom) {
+            BottomActionBar(
+                reScan: { Task { await viewModel.startScan() } },
+                isScanning: viewModel.phase == .scanning,
+                isEnabled: !viewModel.selectedFiles.isEmpty,
+                onClean: { viewModel.showConfirm = true }
+            )
+        }
         .confirmationDialog("确认清理重复文件", isPresented: $viewModel.showConfirm, titleVisibility: .visible) {
             Button("移入恢复区（可还原）") { viewModel.startClean() }
             Button("取消", role: .cancel) {}
@@ -51,9 +59,6 @@ struct DuplicatesView: View {
                 Spacer()
                 Button("重新扫描") { Task { await viewModel.startScan() } }
                     .buttonStyle(.bordered)
-                Button("清理选中项") { viewModel.showConfirm = true }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(viewModel.selectedFiles.isEmpty)
             case .done:
                 Label("已释放 \(ByteSize.humanReadable(viewModel.lastFreedBytes))", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
