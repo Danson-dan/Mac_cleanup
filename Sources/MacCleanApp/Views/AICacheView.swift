@@ -49,8 +49,10 @@ struct AICacheView: View {
         HStack(spacing: 12) {
             switch viewModel.phase {
             case .idle:
-                Text("点击下方「开始扫描」查找 AI 工具的会话记录、缓存与模型文件")
+                Text("扫描 AI 工具的会话记录、缓存与模型文件")
                     .foregroundStyle(.secondary)
+                Button("开始扫描") { Task { await viewModel.startScan() } }
+                    .buttonStyle(.borderedProminent)
             case .scanning:
                 ProgressView().controlSize(.small)
                 Text("正在扫描 \(AgentRegistry.tools.count) 个工具…")

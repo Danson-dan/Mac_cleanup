@@ -45,6 +45,7 @@ enum Theme {
         case .largeFiles: return Color(hex: 0x34D399)
         case .duplicates: return Color(hex: 0xFBBF24)
         case .images: return Color(hex: 0xA78BFA)
+        case .launchItems: return Color(hex: 0xFB923C)
         case .restoreBin: return Color(hex: 0x94A3B8)
         }
     }

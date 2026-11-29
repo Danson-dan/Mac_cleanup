@@ -95,20 +95,11 @@ struct MainView: View {
             .frame(maxWidth: .infinity)
             Spacer()
 
-            // 底部：开始扫描 CTA
-            Button {
-                appViewModel.page = .systemClean
-            } label: {
-                Text("开始扫描")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 46)
-                    .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 12))
-                    .shadow(color: Color(hex: 0x22D3EE).opacity(0.35), radius: 12, y: 4)
-            }
-            .buttonStyle(.plain)
-            .padding(.bottom, 20)
+            // 底部：版本标语
+            Text("MacClean v0.2.0 · 安静、轻量、安全")
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.bottom, 18)
         }
         .padding(.horizontal, 22)
         .padding(.top, 18)
@@ -140,6 +131,18 @@ struct MainView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
+                // 设置齿轮（右上角）
+                Button {
+                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
+                .help("设置")
                 DiskUsageStrip()
             }
             .padding(.horizontal, 26)
@@ -150,7 +153,6 @@ struct MainView: View {
                 ForEach(Page.allCases, id: \.self) { page in
                     ModuleCard(page: page) { appViewModel.page = page }
                 }
-                settingsCard
             }
             .padding(.horizontal, 26)
 
@@ -168,46 +170,6 @@ struct MainView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// 设置卡片（打开系统设置窗口）
-    private var settingsCard: some View {
-        Button {
-            if let window = NSApp.windows.first(where: { $0.title == "设置" || $0.identifier?.rawValue.contains("settings") == true }) {
-                NSApp.activate(ignoringOtherApps: true)
-                window.makeKeyAndOrderFront(nil)
-            } else {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-            }
-        } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 11)
-                        .fill(Color.white.opacity(0.14))
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.85))
-                }
-                .frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("设置")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                    Text("白名单、危险项解锁、保留天数")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.textTertiary)
-            }
-            .padding(16)
-            .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.cardStroke, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-    }
-
     /// 二级页面容器（统一头部 + 返回）
     @ViewBuilder
     private func pageDetail(_ page: Page) -> some View {
@@ -222,6 +184,7 @@ struct MainView: View {
                 case .largeFiles: LargeFilesView()
                 case .duplicates: DuplicatesView()
                 case .images: ImagesView()
+                case .launchItems: LaunchItemsView()
                 case .restoreBin: RestoreBinView()
                 }
             }

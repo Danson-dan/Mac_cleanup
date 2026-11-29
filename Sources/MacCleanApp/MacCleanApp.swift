@@ -21,7 +21,7 @@ struct MacCleanApp: App {
         WindowGroup(id: "main") {
             MainView()
                 .environment(appViewModel)
-                .frame(minWidth: 1020, minHeight: 680)
+                .frame(minWidth: 1020, minHeight: 620)
                 .preferredColorScheme(.dark)
         }
 
@@ -143,6 +143,7 @@ enum Page: String, Hashable, CaseIterable {
     case largeFiles = "大文件"
     case duplicates = "重复文件"
     case images = "图片管理"
+    case launchItems = "启动项管理"
     case restoreBin = "恢复站"
 
     /// SF Symbol 图标
@@ -154,6 +155,7 @@ enum Page: String, Hashable, CaseIterable {
         case .largeFiles: return "doc"                // 大文件：文件图标（侧边栏叠加 Big 字样）
         case .duplicates: return "square.on.square"
         case .images: return "photo.on.rectangle"
+        case .launchItems: return "rocket"
         case .restoreBin: return "trash.circle"
         }
     }
@@ -167,6 +169,7 @@ enum Page: String, Hashable, CaseIterable {
         case .largeFiles: return "找出占空间的大文件"
         case .duplicates: return "内容相同的重复文件"
         case .images: return "相似图片与截图清理"
+        case .launchItems: return "管理登录与后台启动项"
         case .restoreBin: return "30 天可还原的清理记录"
         }
     }
