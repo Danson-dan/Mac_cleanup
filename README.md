@@ -21,6 +21,9 @@ HuggingFace/Ollama 模型、Playwright/Puppeteer 浏览器内核、MCP 缓存…
 | 🔁 重复文件 | 三阶段哈希（尺寸→部分指纹→全量 SHA256），保留建议 | ✅ |
 | 🖼️ 图片管理 | dHash 感知哈希相似图聚类 + 截图收集清理，缩略图网格 | ✅ |
 | 🗑️ 恢复站 | 所有删除先入受管废纸篓，保留 30 天，单条还原 | ✅ |
+| 🚀 启动项管理 | 按应用聚合表格、启用状态徽章、组级开关（写 plist）、单项移除可还原 | ✅ |
+| 📈 系统信息条 | CPU/内存占用实时显示，温度/风扇接入中 | ✅ |
+| 🎄 冬季彩蛋特效 | 全屏飘雪、窗口顶部积雪（抖动掉落）、屏幕雪地+挖雪机开路 | ✅ |
 | 🧷 菜单栏常驻 | 磁盘余量显示 + 一键快速清理安全垃圾 | ✅ |
 | ⌨️ CLI | `macclean overview/scan/ai/clean/restore` 全套子命令 | ✅ |
 
@@ -28,7 +31,7 @@ HuggingFace/Ollama 模型、Playwright/Puppeteer 浏览器内核、MCP 缓存…
 
 ## 🧰 技术栈
 
-- Swift 6.1（SwiftPM 多模块），原生 macOS 14+，零第三方依赖
+- Swift 6.1（SwiftPM 多模块），原生 macOS 14+，零第三方依赖，当前版本 v0.4.0
 - 模块：`MacCleanCore` / `RestoreKit` / `RuleKit` / `ScannerKit` / `UninstallKit` / `AgentRegistryKit` / `HashKit` / `MacCleanServices` + GUI/CLI 双入口
 - os.Logger 中文结构化日志；CryptoKit SHA256；自实现 dHash 感知哈希
 - 40 个 Swift Testing 单元测试
