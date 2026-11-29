@@ -28,11 +28,10 @@ struct BottomActionBar: View {
                 reScan()
             } label: {
                 Label(isIdle ? "开始扫描" : "重新扫描", systemImage: "arrow.clockwise")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 10)
-                    .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 11))
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.plain)
             .disabled(isScanning)
@@ -43,10 +42,9 @@ struct BottomActionBar: View {
                 onClean()
             } label: {
                 Text(cleanTitle)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 26)
-                    .padding(.vertical, 11)
+                    .frame(maxWidth: .infinity, minHeight: 46)
                     .background(
                         isEnabled ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Theme.cardFill),
                         in: RoundedRectangle(cornerRadius: 12)

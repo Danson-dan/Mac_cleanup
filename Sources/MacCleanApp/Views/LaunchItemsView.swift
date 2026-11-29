@@ -171,6 +171,9 @@ struct LaunchItemsView: View {
         VStack(spacing: 0) {
             ForEach(group.entries) { entry in
                 HStack(spacing: 12) {
+                    Image(systemName: "doc.badge.gearshape")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.tint(for: .launchItems))
                     Text(entry.domain.rawValue)
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Theme.textSecondary)
