@@ -151,9 +151,9 @@ public final class SystemMonitorService: @unchecked Sendable {
 
         var currentTicks: [Int] = []
         let coreCount = Int(processorCount)
-        let stride = Int(CPU_STATE_MAX)
+        let strideSize = Int(CPU_STATE_MAX)
         for core in 0..<coreCount {
-            let base = core * stride
+            let base = core * strideSize
             let user = Int(info[base + Int(CPU_STATE_USER)])
             let system = Int(info[base + Int(CPU_STATE_SYSTEM)])
             let nice = Int(info[base + Int(CPU_STATE_NICE)])
@@ -163,7 +163,7 @@ public final class SystemMonitorService: @unchecked Sendable {
         }
 
         // 释放内核分配的内存
-        let byteSize = vm_size_t(stride * coreCount * MemoryLayout<integer_t>.size)
+        let byteSize = vm_size_t(strideSize * coreCount * MemoryLayout<integer_t>.size)
         vm_deallocate(mach_task_self_, vm_address_t(UInt(bitPattern: info)), byteSize)
 
         let usage: Double
