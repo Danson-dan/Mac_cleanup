@@ -10,11 +10,13 @@ import AppKit
 import MacCleanCore
 import MacCleanServices
 import RestoreKit
+import ScannerKit
 import UninstallKit
 
 struct UninstallView: View {
 
     @State private var viewModel = UninstallViewModel()
+    @State private var detailItem: CleanItem?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -41,6 +43,13 @@ struct UninstallView: View {
         } message: {
             Text(viewModel.resultSummary)
         }
+        .onChange(of: viewModel.selectedApp) { _, newApp in
+            // 选中即清空上一应用残留并自动扫描新应用
+            if let app = newApp {
+                viewModel.selectApp(app)
+            }
+        }
+        .sheet(item: $detailItem) { CleanItemDetailSheet(item: $0) }
     }
 
     // MARK: - 应用列表
@@ -160,9 +169,38 @@ struct UninstallView: View {
         }
     }
 
-    /// 残留勾选列表
+    /// 卸载清单（应用本体 + 残留一体化勾选）
     private var leftoverList: some View {
         List {
+            // 应用本体（固定必选，不可取消）
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.green)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("应用本体")
+                        .foregroundStyle(.white)
+                    Text(viewModel.selectedApp?.path.path ?? "")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textTertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer()
+                Text("必选")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(.green.opacity(0.8), in: Capsule())
+                Text(ByteSize.humanReadable(viewModel.bundleSizeBytes))
+                    .font(.body.monospacedDigit())
+                    .foregroundStyle(.white)
+                    .frame(minWidth: 80, alignment: .trailing)
+            }
+            .padding(.vertical, 4)
+            .listRowBackground(Color.white.opacity(0.04))
+
             ForEach(viewModel.leftovers) { item in
                 HStack(spacing: 12) {
                     Toggle("", isOn: Binding(
@@ -195,7 +233,7 @@ struct UninstallView: View {
             .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
             HStack {
-                Text("已选 \(viewModel.selectedLeftovers.count) 项 / \(ByteSize.humanReadable(viewModel.selectedBytes))")
+                Text("已选 \(viewModel.selectedLeftovers.count) 项残留（应用本体必选）/ \(ByteSize.humanReadable(viewModel.selectedBytes))")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("全选") { viewModel.selectAll() }
@@ -261,6 +299,8 @@ final class UninstallViewModel {
     var selectedApp: InstalledApp?
     var phase: Phase = .idle
     var leftovers: [CleanItem] = []
+    /// 应用本体大小（选中时测量）
+    var bundleSizeBytes: Int64 = 0
     var selectedLeftoverIDs: Set<String> = []
     var showConfirm = false
     var showResultAlert = false
@@ -309,17 +349,27 @@ final class UninstallViewModel {
         MacLog.app.infoPub("[卸载页] 应用列表加载完成：\(apps.count) 个")
     }
 
-    /// 选中应用后自动扫描残留
+    /// 选中应用：清空上一个应用的残留数据，并自动扫描新应用的残留（轻量操作，仅 20 个标准位置一级枚举）
     func selectApp(_ app: InstalledApp) {
         selectedApp = app
+        leftovers = []
+        selectedLeftoverIDs = []
+        bundleSizeBytes = 0
+        phase = .idle
         Task { await scanLeftovers(for: app) }
     }
 
-    /// 扫描残留
+    /// 扫描残留（选中应用时自动触发）
     func scanLeftovers(for app: InstalledApp) async {
         phase = .scanning
+        // 应用本体大小（并发测量）
+        let bundleSize = DirectorySizer.measure(app.path).bytes
+        // 边界情况：快速切换应用时丢弃过期结果
+        guard selectedApp?.id == app.id else { return }
+        bundleSizeBytes = bundleSize
         let service = UninstallService(restoreBin: RestoreBin())
         leftovers = await service.scanLeftovers(for: app)
+        guard selectedApp?.id == app.id else { return }
         // 默认勾选 safe 级；review 级等用户确认
         selectedLeftoverIDs = Set(leftovers.filter { $0.safety.isDefaultSelected }.map { $0.id })
         phase = .ready
