@@ -55,10 +55,18 @@
 - （已解决 2026-11-29）GitHub SSH 公钥已绑定，remote 已切 git.com:Danson-dan/Mac_cleanup.git，v0.2.0 及全部历史已推送
 
 **下一步计划**（v0.2 方向）：
-1. 推送代码后补 CI（GitHub Actions: build + test）
-2. SMAppService 特权 helper 替代 osascript 提权
-3. AI 规则 JSON 外置 + 远程热更新；照片图库 PhotoKit 接入
-4. App 图标、Developer ID 签名公证、Homebrew Cask 发布
+
+## v0.5 特权 Helper 设计草案（2026-11-29 定稿，下轮照此开工）
+
+1. **前置工作**：SMAppService 要求 helper 内嵌于 .app bundle——纯 SwiftPM 装不进，需先迁移 XcodeGen/xcodeproj（make_app.sh 组装主 app 时用 SMAppService.register）；本地 ad-hoc 签名下 register 可能失败，代码保留 osascript 降级路径
+2. **新 helper target**：SMCHelperDaemon（bundle id `com.danson.macclean.helper`）
+3. **XPC 协议**（NSXPCConnection）：`readSMC(key) -> Double`、`readTemperature/readFan`（SystemMonitorService 的 SMC 枚举逻辑整体迁移进 helper，参考 Stats MIT 版 SMC.swift 逐字节对齐布局）、`moveToTrash(paths)`（替代 PrivilegedMover 的 osascript 弹窗）、`setLaunchItemPlist(path, disabled)`
+4. **主 app 侧**：SystemMonitorService 改经 XPC 调 helper，温度/风扇恢复真实数值
+5. **安装引导**：设置页「安装辅助工具」按钮 → SMAppService.daemon.register → 状态展示（未安装/已安装/需更新）；卸载 unregister
+6. 顺带任务：GitHub Actions CI（build+test）、AI 规则 JSON 热更新、照片图库 PhotoKit
+7. 手动维护任务：handoff 文档、README/CHANGELOG 同步
+
+（历史计划备份）1. 推送代码后补 CI；2. SMAppService 特权 helper；3. AI 规则热更新/PhotoKit；4. 签名公证与 Homebrew
 
 **踩过的坑（下次不要再踩）**：
 1. **SwiftPM internal 跨模块不可见**：多模块包中默认访问级别是模块级隔离，跨模块类型/成员必须显式 `public`（连 init 也要）
