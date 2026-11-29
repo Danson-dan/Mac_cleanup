@@ -58,6 +58,8 @@ final class WinterEffectsController {
             let panel = makeOverlayPanel(screen: screen)
             panel.contentView = NSHostingView(rootView: SnowfallView().ignoresSafeArea())
             panel.orderFrontRegardless()
+        panel.setFrame(screen.frame, display: true)
+        panel.displayIfNeeded()
             overlayWindows.append(panel)
         }
         // 主屏底部雪地 + 挖雪机
@@ -65,7 +67,9 @@ final class WinterEffectsController {
             let panel = makeOverlayPanel(screen: mainScreen)
             panel.contentView = NSHostingView(rootView: PlowView().ignoresSafeArea())
             panel.orderFrontRegardless()
-            overlayWindows.append(panel)
+        panel.setFrame(screen.frame, display: true)
+        panel.displayIfNeeded()
+        overlayWindows.append(panel)
         }
         MacLog.app.infoPub("[特效] 覆盖窗已创建：\(overlayWindows.count) 个")
     }
@@ -84,7 +88,7 @@ final class WinterEffectsController {
         )
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.level = .floating
+        panel.level = .screenSaver
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.ignoresMouseEvents = true
         panel.hasShadow = false
@@ -110,9 +114,9 @@ struct SnowfallView: View {
             id: index,
             x: Double.random(in: 0...1),
             y: Double.random(in: 0...1),
-            size: Double.random(in: 2...6),
-            speed: Double.random(in: 0.08...0.28),
-            sway: Double.random(in: 4...18),
+            size: Double.random(in: 2...7),
+            speed: Double.random(in: 0.03...0.10),
+            sway: Double.random(in: 12...30),
             phase: Double.random(in: 0...6.28)
         )
     }
@@ -129,7 +133,8 @@ struct SnowfallView: View {
                     let x = (p.x + sin(t * 1.4 + p.phase) * p.sway / size.width) * size.width
                     let y = p.y * size.height
                     let rect = CGRect(x: x, y: y, width: p.size, height: p.size)
-                    context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.85)))
+                    let opacity = 0.9 - (p.size - 2) * 0.09
+                    context.fill(Path(ellipseIn: rect.applying(CGAffineTransform(scaleX: 1, y: 0.72))), with: .color(.white.opacity(opacity)))
                 }
             }
         }
