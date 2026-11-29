@@ -23,8 +23,8 @@ final class WinterEffectsController {
     private var overlayWindows: [NSWindow] = []
     /// 阵风时间戳（窗口抖动时雪加速掉落）
     var gustUntil: TimeInterval = 0
-    /// 主窗口积雪高度（0~1，抖动后归零再缓慢生长）
-    var capLevel: Double = 0.6
+    /// 积雪重置时间（抖动后重新生长）
+    var capResetAt = Date()
 
     var enabled: Bool {
         get { UserDefaults.standard.bool(forKey: "macclean.winterEffects") }
@@ -46,9 +46,9 @@ final class WinterEffectsController {
         }
     }
 
-    /// 窗口抖动回调：积雪掉落 + 全屏阵风
+    /// 窗口抖动回调：积雪掉落重新生长 + 全屏阵风
     func shake() {
-        capLevel = 0
+        capResetAt = Date()
         gustUntil = Date().timeIntervalSinceReferenceDate + 2.5
     }
 
@@ -199,12 +199,17 @@ struct PlowView: View {
                     grew = true
                 }
 
-                // 挖雪机位置：循环开过
-                let plowX = (t * 110).truncatingRemainder(dividingBy: size.width + 160) - 80
+                // 挖雪机往复行驶：右 → 左 → 右
+                let span = size.width + 160
+                let u = (t * 130).truncatingRemainder(dividingBy: span * 2)
+                let goingRight = u < span
+                let plowX = goingRight ? u - 80 : span * 2 - u - 80
                 let plowSegment = Int(plowX / segmentWidth)
-                if plowSegment >= 0 && plowSegment < segments {
-                    for fix in max(0, plowSegment - 1)...min(segments - 1, plowSegment + 1) { heights[fix] = 0 }
+                // 铲斗前方两段清雪（双向）
+                for seg in [plowSegment + (goingRight ? 1 : -1), plowSegment + (goingRight ? 2 : -2)] {
+                    if seg >= 0 && seg < segments { heights[seg] = 0 }
                 }
+                if plowSegment >= 0 && plowSegment < segments { heights[plowSegment] = 0 }
 
                 // 画雪地
                 var path = Path()
@@ -235,20 +240,23 @@ struct SnowCapView: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 10.0)) { tlContext in
             Canvas { context, size in
-                let t = Date().timeIntervalSinceReferenceDate
-                let capHeight = WinterEffectsController.shared.capLevel * 16
+                // 积雪随下雪不断堆积（45 秒长满），抖动后重新生长
+                let t = tlContext.date.timeIntervalSince(startDate)
+                let level = min(1, tlContext.date.timeIntervalSince(effects.capResetAt) / 45)
                 var path = Path()
                 path.move(to: CGPoint(x: 0, y: 0))
-                for x in stride(from: 0.0, through: Double(size.width), by: 8) {
-                    let wave = sin(x * 0.05 + t * 0.6) * 2.2
-                    path.addLine(to: CGPoint(x: x, y: capHeight + wave))
+                for x in stride(from: 0.0, through: Double(size.width), by: 6) {
+                    let xi = Int(x / 6)
+                    let pile = 0.55 + 0.45 * sin(Double(xi) * 0.9)
+                    let h = level * 18 * max(0.2, pile) + sin(x * 0.06 + t * 0.4) * 1.5
+                    path.addLine(to: CGPoint(x: x, y: h))
                 }
                 path.addLine(to: CGPoint(x: size.width, y: 0))
                 path.closeSubpath()
-                context.fill(path, with: .color(.white.opacity(0.92)))
+                context.fill(path, with: .color(.white.opacity(0.94)))
             }
         }
-        .frame(height: 20)
+        .frame(height: 22)
         .allowsHitTesting(false)
     }
 }
