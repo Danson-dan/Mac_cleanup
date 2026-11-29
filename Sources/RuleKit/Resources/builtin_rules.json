@@ -1,0 +1,160 @@
+[
+  {
+    "id": "user-cache",
+    "category": "system_cache",
+    "title": "应用缓存",
+    "paths": ["~/Library/Caches/*"],
+    "exclude": ["~/Library/Caches/com.danson.macclear"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "应用缓存，删除后按需自动重建"
+  },
+  {
+    "id": "user-logs",
+    "category": "logs",
+    "title": "应用日志",
+    "paths": ["~/Library/Logs/*"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "应用运行日志，删除不影响功能"
+  },
+  {
+    "id": "crash-reports",
+    "category": "logs",
+    "title": "崩溃报告",
+    "paths": ["~/Library/Logs/DiagnosticReports/*"],
+    "min_age_days": 7,
+    "safety": "safe",
+    "note": "只清理 7 天前的崩溃报告，保留最近的可供排查"
+  },
+  {
+    "id": "xcode-derived-data",
+    "category": "dev_tools",
+    "title": "Xcode 编译中间产物",
+    "paths": ["~/Library/Developer/Xcode/DerivedData/*"],
+    "required_apps_not_running": ["Xcode"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "编译索引与中间产物，下次编译自动重建（首次会变慢）"
+  },
+  {
+    "id": "xcode-archives",
+    "category": "dev_tools",
+    "title": "Xcode 归档",
+    "paths": ["~/Library/Developer/Xcode/Archives/*"],
+    "min_age_days": 0,
+    "safety": "review",
+    "note": "上传 App Store 的历史归档，删除后无法用 Xcode Organizer 重传旧版本"
+  },
+  {
+    "id": "xcode-device-support",
+    "category": "dev_tools",
+    "title": "iOS 设备调试符号",
+    "paths": ["~/Library/Developer/Xcode/iOS DeviceSupport/*"],
+    "min_age_days": 30,
+    "safety": "review",
+    "note": "连接真机调试时重新生成，删除后下次连接设备要重新解析符号"
+  },
+  {
+    "id": "simulator-caches",
+    "category": "dev_tools",
+    "title": "模拟器缓存",
+    "paths": ["~/Library/Developer/CoreSimulator/Caches/*"],
+    "required_apps_not_running": ["Simulator"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "模拟器运行缓存，可自动重建"
+  },
+  {
+    "id": "npm-cache",
+    "category": "package_manager",
+    "title": "npm 缓存",
+    "paths": ["~/.npm/_cacache", "~/.npm/_npx"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "npm 下载缓存与 npx 临时安装，下次安装重新下载"
+  },
+  {
+    "id": "pip-cache",
+    "category": "package_manager",
+    "title": "pip 缓存",
+    "paths": ["~/.cache/pip"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "Python 包下载缓存"
+  },
+  {
+    "id": "uv-cache",
+    "category": "package_manager",
+    "title": "uv 缓存",
+    "paths": ["~/.cache/uv"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "uv 包管理器缓存，可安全清理"
+  },
+  {
+    "id": "yarn-cache",
+    "category": "package_manager",
+    "title": "yarn 缓存",
+    "paths": ["~/.cache/yarn"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "yarn 下载缓存"
+  },
+  {
+    "id": "go-build-cache",
+    "category": "package_manager",
+    "title": "Go 编译缓存",
+    "paths": ["~/Library/Caches/go-build"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "Go 构建缓存，下次编译自动重建"
+  },
+  {
+    "id": "gradle-caches",
+    "category": "package_manager",
+    "title": "Gradle 缓存",
+    "paths": ["~/.gradle/caches"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "Gradle 依赖与构建缓存，删除后需重新下载依赖"
+  },
+  {
+    "id": "homebrew-cache",
+    "category": "package_manager",
+    "title": "Homebrew 安装包缓存",
+    "paths": ["~/Library/Caches/Homebrew/*"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "brew 下载的安装包，可用 brew cleanup 或本工具清理"
+  },
+  {
+    "id": "chrome-cache",
+    "category": "browser_cache",
+    "title": "Chrome 缓存",
+    "paths": ["~/Library/Caches/Google/Chrome/*/Cache", "~/Library/Caches/Google/Chrome/*/Code Cache", "~/Library/Caches/Google/Chrome/*/GPUCache"],
+    "required_apps_not_running": ["Google Chrome"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "只清缓存，不动书签/密码/历史记录"
+  },
+  {
+    "id": "edge-cache",
+    "category": "browser_cache",
+    "title": "Edge 缓存",
+    "paths": ["~/Library/Caches/Microsoft Edge/*/Cache", "~/Library/Caches/Microsoft Edge/*/Code Cache"],
+    "required_apps_not_running": ["Microsoft Edge"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "只清缓存，不动收藏/密码"
+  },
+  {
+    "id": "trash",
+    "category": "trash",
+    "title": "废纸篓",
+    "paths": ["~/.Trash/*"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "废纸篓里的所有内容"
+  }
+]

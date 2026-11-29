@@ -1,0 +1,31 @@
+// swift-tools-version:5.10
+//
+// MacClear 主包定义
+// 说明：纯 SwiftPM 结构（无 xcodeproj），GUI 与 CLI 均为可执行目标；
+//      零第三方依赖，减少构建不确定性；发布时用 Scripts/make_app.sh 打包 .app。
+
+import PackageDescription
+
+let package = Package(
+    name: "MacClear",
+    platforms: [
+        .macOS(.v14)
+    ],
+    products: [],
+    targets: [
+        // 公共基础：数据模型、日志、保护路径、错误类型
+        .target(name: "MacClearCore"),
+        // 受管废纸篓：删除先入恢复区，30 天可还原
+        .target(name: "RestoreKit", dependencies: ["MacClearCore"]),
+        // 规则引擎：系统垃圾规则加载与匹配
+        .target(name: "RuleKit", dependencies: ["MacClearCore"], resources: [.process("Resources")]),
+        // 扫描引擎：并发目录遍历、元数据枚举
+        .target(name: "ScannerKit", dependencies: ["MacClearCore"]),
+
+        // 测试目标
+        .testTarget(name: "MacClearCoreTests", dependencies: ["MacClearCore"]),
+        .testTarget(name: "RestoreKitTests", dependencies: ["RestoreKit"]),
+        .testTarget(name: "RuleKitTests", dependencies: ["RuleKit"]),
+        .testTarget(name: "ScannerKitTests", dependencies: ["ScannerKit"])
+    ]
+)
