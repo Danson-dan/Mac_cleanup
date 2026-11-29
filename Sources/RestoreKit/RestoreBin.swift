@@ -145,6 +145,53 @@ public actor RestoreBin {
         return created
     }
 
+    // MARK: - 复制备份
+
+    /// 把一组路径"复制"进恢复区（原文件留在原位）—— 卸载应用前备份 Preferences plist 用
+    /// - Returns: 成功创建的备份条目
+    public func copyIn(items: [URL], kind: RestoreEntryKind, sourceNote: String) throws -> [RestoreEntry] {
+        try AppDirectories.ensureCreated()
+        let fm = FileManager.default
+        var created: [RestoreEntry] = []
+        MacLog.restore.infoPub("[恢复区] 开始复制备份 \(items.count) 个项目，来源：\(sourceNote)")
+
+        for item in items {
+            // 防线 1：保护区硬拒绝
+            if let reason = ProtectedPaths.protectionReason(for: item) {
+                MacLog.restore.errorPub("[恢复区] 拒绝备份受保护路径：\(item.path)，原因：\(reason)")
+                throw MacClearError.protectedPath(item.path)
+            }
+            // 边界情况：源文件不存在，跳过
+            guard fm.fileExists(atPath: item.path) else {
+                MacLog.restore.infoPub("[恢复区] 备份跳过不存在的路径：\(item.path)")
+                continue
+            }
+            do {
+                let uniqueName = Self.uniqueName(for: item.lastPathComponent, in: binDirectory)
+                let destination = binDirectory.appendingPathComponent(uniqueName)
+                try fm.copyItem(at: item, to: destination)
+                let entry = RestoreEntry(
+                    id: UUID().uuidString,
+                    originalPath: item.path,
+                    trashPath: destination.path,
+                    displayName: item.lastPathComponent,
+                    sizeBytes: Self.pathSizeBytes(destination),
+                    movedAt: Date(),
+                    kind: kind,
+                    sourceNote: sourceNote
+                )
+                entries.append(entry)
+                created.append(entry)
+                MacLog.restore.debugPub("[恢复区] 备份完成：\(item.path)")
+            } catch {
+                MacLog.restore.errorPub("[恢复区] 备份失败，跳过：\(item.path)，错误：\(error.localizedDescription)")
+            }
+        }
+        try saveManifest()
+        MacLog.restore.infoPub("[恢复区] 备份完成：成功 \(created.count)/\(items.count)")
+        return created
+    }
+
     // MARK: - 还原
 
     /// 按 id 还原条目到原位置

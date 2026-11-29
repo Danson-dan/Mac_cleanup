@@ -55,15 +55,11 @@ struct MainView: View {
         case .dashboard: DashboardView()
         case .systemClean: SystemCleanView()
         case .restoreBin: RestoreBinView()
+        case .uninstall: UninstallView()
         case .aiCache: ComingSoonView(
             title: "AI 缓存清理",
             milestone: "M2",
             description: "扫描 Claude Code / Codex / Cursor / Ollama / HuggingFace 等 AI 工具目录，本机实测可回收 20GB+"
-        )
-        case .uninstall: ComingSoonView(
-            title: "应用卸载",
-            milestone: "M1",
-            description: "卸载应用并全路径扫描残留（Application Support / Caches / Preferences / LaunchAgents 等）"
         )
         case .largeFiles: ComingSoonView(
             title: "大文件扫描",

@@ -24,19 +24,22 @@ let package = Package(
         .target(name: "RuleKit", dependencies: ["MacClearCore"], resources: [.process("Resources")]),
         // 扫描引擎：并发目录遍历、元数据枚举
         .target(name: "ScannerKit", dependencies: ["MacClearCore"]),
+        // 卸载引擎：应用发现 / 残留匹配
+        .target(name: "UninstallKit", dependencies: ["MacClearCore", "ScannerKit"]),
         // 业务编排：扫描→测量→清理全流程（GUI 与 CLI 共用）
         .target(name: "MacClearServices", dependencies: [
-            "MacClearCore", "RestoreKit", "RuleKit", "ScannerKit"
+            "MacClearCore", "RestoreKit", "RuleKit", "ScannerKit", "UninstallKit"
         ]),
         // 命令行工具
         .executableTarget(name: "MacClearCLI", dependencies: ["MacClearServices"]),
         // GUI 应用（SwiftUI）
-        .executableTarget(name: "MacClearApp", dependencies: ["MacClearServices", "RestoreKit"]),
+        .executableTarget(name: "MacClearApp", dependencies: ["MacClearServices", "RestoreKit", "UninstallKit"]),
 
         // 测试目标
         .testTarget(name: "MacClearCoreTests", dependencies: ["MacClearCore"]),
         .testTarget(name: "RestoreKitTests", dependencies: ["RestoreKit"]),
         .testTarget(name: "RuleKitTests", dependencies: ["RuleKit"]),
-        .testTarget(name: "ScannerKitTests", dependencies: ["ScannerKit"])
+        .testTarget(name: "ScannerKitTests", dependencies: ["ScannerKit"]),
+        .testTarget(name: "UninstallKitTests", dependencies: ["UninstallKit"])
     ]
 )
