@@ -71,6 +71,12 @@
    b) 下次扫描：目录 mtime 未变 → 直接复用上次该子树的记录（短路）；变了 → 只重扫该子树
    c) 失效策略：FSEvents 监听范围内目录变更（增量失效），或简单按 24h 过期
    d) 实现位置：ScannerKit 新增 ScanIndexCache（JSON 文件存 ~/Library/Application Support/MacClean/ScanIndex/）
+   **实现设计（下轮直接照做）**：
+   - 数据结构：`CachedDir { path, mtime, children: [[path, mtime, size]] }`，缓存键=目录绝对路径，值=该目录直接子项清单（含子目录 mtime 指纹）
+   - ScanIndexCache API：`load()/save()`（JSON 单文件）、`childEntries(of: URL, currentMtime: Date) -> [FileRecord]?`（mtime 命中→返回子项；否则 nil）
+   - 集成点：DirectoryScanner.run() 枚举前查缓存——mtime 命中→直接 yield 子项并对每个子目录递归（子目录 mtime 未变→继续短路，静止子树 O(1)）；未命中→枚举并 store
+   - 容量限制：单 JSON 最多 2000 目录/2 万条目，超出淘汰最旧
+   - 失效：目录 mtime 变化即失效；JSON 文件损坏则整体重建
 10. **重复文件结果页大改版（参照柠檬截图，用户需求）**：顶部大数字统计（总重复体积/已勾选统计）+ 分类 tabs（全部/音频/视频/文档/图片/其他）+ 左侧组列表（组名/共 N 项/已选 X MB）+ 右侧预览面板（图片视频缩略图）+ 智能选择开关 + 预览模式开关 + 返回/立即清理底部栏
 11. **大文件页已接 ScopePicker（本轮完成）**：默认 6 目录，不再全盘扫描
 
