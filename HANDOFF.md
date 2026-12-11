@@ -56,6 +56,15 @@
 
 **下一步计划**（v0.2 方向）：
 
+## 竞品对标：CleanUp（aodo365）功能借鉴（2026-12-11 学习）
+来源：https://www.aodo365.com/cleanup.html（9 大模块：智能扫描/应用卸载/空间分析/登录项与扩展/大文件/重复文件/重复图片/隐私与权限/碎纸机）
+可借鉴设计点（下轮排期）：
+1. **一键全扫描**：CleanUp 强调一次扫描覆盖全部模块；MacClean 可在概览页加「一键扫描」入口，依次跑系统清理+AI 缓存+大文件，汇总成一份报告
+2. **空间分析模块**（MacClean 缺失）：磁盘使用可视化（从总览到文件详情），独立成页；可复用 DirectoryScanner + 分类聚合
+3. **隐私与权限模块**（MacClean 缺失）：App 权限管理、浏览器历史/Cookie、最近项、Wi-Fi 记录清理——安全敏感，需 danger 级确认
+4. **碎纸机模块**（MacClean 缺失）：安全擦除（覆写后删）、强制删除锁定文件——与恢复站形成「可还原 vs 不可还原」双模式
+5. **界面节奏**：CleanUp 主打「一次扫描→识别冗余→清理」三步流，MacClean 可把首页 CTA 与各模块扫描按钮串成同一动线
+
 ## v0.5 特权 Helper 设计草案（2026-11-29 定稿，下轮照此开工）
 
 1. **前置工作**：SMAppService 要求 helper 内嵌于 .app bundle——纯 SwiftPM 装不进，需先迁移 XcodeGen/xcodeproj（make_app.sh 组装主 app 时用 SMAppService.register）；本地 ad-hoc 签名下 register 可能失败，代码保留 osascript 降级路径
