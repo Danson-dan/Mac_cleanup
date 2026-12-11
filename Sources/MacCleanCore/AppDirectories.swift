@@ -30,9 +30,14 @@ public enum AppDirectories {
         appSupport.appendingPathComponent("CustomRules", isDirectory: true)
     }
 
+    /// 扫描结果索引缓存目录（DirectoryScanner 短路复用，减少重复全盘扫描）
+    public static var scanIndex: URL {
+        appSupport.appendingPathComponent("ScanIndex", isDirectory: true)
+    }
+
     /// 确保所有自身目录存在（幂等）
     public static func ensureCreated() throws {
-        let dirs: [URL] = [appSupport, restoreBin, customRulesDir]
+        let dirs: [URL] = [appSupport, restoreBin, customRulesDir, scanIndex]
         for dir in dirs {
             if !FileManager.default.fileExists(atPath: dir.path) {
                 MacLog.core.infoPub("[核心] 创建应用数据目录：\(dir.path)")

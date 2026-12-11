@@ -56,7 +56,7 @@ public enum LargeFileService {
         let scanRoot = root ?? URL(fileURLWithPath: NSHomeDirectory())
         MacLog.service.infoPub("[大文件] 开始扫描：\(scanRoot.path)，阈值 \(ByteSize.humanReadable(minFileSize))")
 
-        let scanner = DirectoryScanner(root: scanRoot, minFileSize: minFileSize, includeDirectories: false, progressInterval: 400)
+        let scanner = DirectoryScanner(root: scanRoot, minFileSize: minFileSize, includeDirectories: false, progressInterval: 400, useCache: true)
         var records: [FileRecord] = []
 
         for await event in scanner.scan() {

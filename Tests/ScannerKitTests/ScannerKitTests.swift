@@ -149,3 +149,129 @@ struct DirectorySizerTests {
         #expect(results[rootB] == 2)
     }
 }
+
+@Suite("扫描索引缓存")
+struct ScanIndexCacheTests {
+
+    /// 临时缓存文件路径（每个用例独立）
+    private func makeCacheFile() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("macclean-scanindex-\(UUID().uuidString).json")
+    }
+
+    /// 存入后按相同 mtime 查询 -> 命中并返回子项
+    @Test("存取命中")
+    func roundTripHit() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = ScanIndexCache(fileURL: file)
+        let dir = URL(fileURLWithPath: "/tmp/fake-dir")
+        let mtime = Date()
+        let children = [
+            CachedChild(path: "/tmp/fake-dir/a.txt", mtime: mtime, size: 100, isDirectory: false),
+            CachedChild(path: "/tmp/fake-dir/sub", mtime: mtime, size: 0, isDirectory: true)
+        ]
+        cache.store(directory: dir, mtime: mtime, children: children)
+
+        let hit = cache.childEntries(of: dir, currentMtime: mtime)
+        #expect(hit != nil)
+        #expect(hit?.count == 2)
+    }
+
+    /// 目录 mtime 变化 -> 失效返回 nil（触发重扫）
+    @Test("mtime 变化失效")
+    func mtimeMismatchInvalidates() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = ScanIndexCache(fileURL: file)
+        let dir = URL(fileURLWithPath: "/tmp/fake-dir-2")
+        cache.store(directory: dir, mtime: Date(), children: [
+            CachedChild(path: "/tmp/fake-dir-2/a.txt", mtime: Date(), size: 1, isDirectory: false)
+        ])
+
+        // 用明显不同的 mtime 查询（+10 秒）
+        let changed = cache.childEntries(of: dir, currentMtime: Date().addingTimeInterval(10))
+        #expect(changed == nil)
+    }
+
+    /// save 后用新实例 load -> 跨实例持久化命中（验证 JSON 落盘）
+    @Test("持久化跨实例命中")
+    func persistsAcrossInstances() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let dir = URL(fileURLWithPath: "/tmp/fake-dir-3")
+        let mtime = Date()
+
+        let writer = ScanIndexCache(fileURL: file)
+        writer.store(directory: dir, mtime: mtime, children: [
+            CachedChild(path: "/tmp/fake-dir-3/a.txt", mtime: mtime, size: 42, isDirectory: false)
+        ])
+        writer.save()
+
+        let reader = ScanIndexCache(fileURL: file)
+        reader.load()
+        let hit = reader.childEntries(of: dir, currentMtime: mtime)
+        #expect(hit != nil)
+        #expect(hit?.first?.size == 42)
+    }
+
+    /// 超过目录数上限 -> 淘汰最旧（容量限制生效）
+    @Test("容量淘汰最旧")
+    func capacityEviction() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = ScanIndexCache(fileURL: file)
+
+        // 存入上限 + 5 个目录，前几个 cachedAt 更早
+        let limit = ScanIndexCache.maxDirectories
+        for index in 0..<(limit + 5) {
+            let dir = URL(fileURLWithPath: "/tmp/cap-dir-\(index)")
+            // 通过连续 store 自然产生递增 cachedAt；index 越大越新
+            cache.store(directory: dir, mtime: Date(), children: [
+                CachedChild(path: "/tmp/cap-dir-\(index)/f", mtime: Date(), size: 1, isDirectory: false)
+            ])
+        }
+        cache.save()
+
+        // 重新加载后目录数应回落到上限内
+        let reloaded = ScanIndexCache(fileURL: file)
+        reloaded.load()
+        #expect(reloaded.directoryCount <= limit)
+    }
+
+    /// 缓存短路端到端：缓存里放一个磁盘上不存在的"幽灵文件"，
+    /// 带缓存扫描时应产出它——只有走了缓存短路（不读磁盘）才可能发生。
+    @Test("缓存短路产出幽灵文件")
+    func cacheShortCircuitYieldsGhostFile() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macclean-ghost-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        // 磁盘上只有一个真实文件
+        try "real".write(to: root.appendingPathComponent("real.txt"), atomically: true, encoding: .utf8)
+
+        // 取根目录真实 mtime，按它写入缓存（含一个磁盘上不存在的 ghost.txt）
+        let rootMtime = try root.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate!
+        let cacheFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macclean-ghost-idx-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: cacheFile) }
+        let cache = ScanIndexCache(fileURL: cacheFile)
+        cache.store(directory: root, mtime: rootMtime, children: [
+            CachedChild(path: root.appendingPathComponent("real.txt").path, mtime: rootMtime, size: 4, isDirectory: false),
+            CachedChild(path: root.appendingPathComponent("ghost.txt").path, mtime: rootMtime, size: 999, isDirectory: false)
+        ])
+        // 必须先持久化：扫描器 run() 开头会 load() 从磁盘重载，未落盘的内存条目会被清空
+        cache.save()
+
+        // 带缓存扫描：应产出 real.txt（磁盘）+ ghost.txt（仅缓存）
+        let scanner = DirectoryScanner(root: root, indexCache: cache)
+        var names: Set<String> = []
+        for await event in scanner.scan() {
+            if case .found(let record) = event {
+                names.insert(record.path.lastPathComponent)
+            }
+        }
+        #expect(names.contains("real.txt"))
+        #expect(names.contains("ghost.txt"), "ghost.txt 磁盘上不存在，只有缓存短路才会产出")
+    }
+}

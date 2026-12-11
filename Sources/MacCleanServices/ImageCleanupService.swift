@@ -134,7 +134,7 @@ public final class ImageCleanupService: @unchecked Sendable {
         await withTaskGroup(of: [CleanItem].self) { group in
             for root in roots {
                 group.addTask {
-                    let scanner = DirectoryScanner(root: URL(fileURLWithPath: root), minFileSize: 100 * 1024, progressInterval: 800)
+                    let scanner = DirectoryScanner(root: URL(fileURLWithPath: root), minFileSize: 100 * 1024, progressInterval: 800, useCache: true)
                     var found: [CleanItem] = []
                     for await event in scanner.scan() {
                         if case .found(let record) = event, record.isRegularFile {

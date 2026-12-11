@@ -183,7 +183,7 @@ public enum SpaceAnalysisService {
             trees[rootNode.path.path] = rootNode
             topRoots.append(rootNode)
 
-            let scanner = DirectoryScanner(root: rootURL, minFileSize: nil, includeDirectories: true)
+            let scanner = DirectoryScanner(root: rootURL, minFileSize: nil, includeDirectories: true, useCache: true)
             MacLog.service.infoPub("[空间分析] 开始扫描：\(rootPath)")
 
             // 进度节流：每累计 400 条回传一次当前路径，避免 UI 刷新过频

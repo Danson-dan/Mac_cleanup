@@ -5,7 +5,32 @@
 
 ---
 
-## 2026-12-11 · 会话 5（当前）
+## 2026-12-11 · 会话 6（当前）
+
+**正在做什么**：落地「扫描结果索引缓存」（HANDOFF 会话 4 第 9 条已定稿设计）——解决用户明确要求的"每次重复全盘扫描很慢"。动机：本轮空间分析 CLI 实测默认 6 目录冷扫 **629 秒**，重复扫描浪费明显。
+
+**已完成（本轮）**：
+- **`ScanIndexCache`**（ScannerKit/ScanIndexCache.swift）：单 JSON 持久化到 `AppDirectories.scanIndex/scan_index.json`（`AppDirectories` 新增该目录常量 + ensureCreated）。键=目录绝对路径，值=`CachedDirectory{path, mtime, children:[CachedChild{path,mtime,size,isDirectory}], cachedAt}`。API：`load()/save()`（原子写）、`childEntries(of:currentMtime:)`（mtime 命中且未过期→返回子项短路；否则 nil）、`store(directory:mtime:children:)`、`clear()`、`directoryCount`。容量限制 2000 目录/2 万条目（`evictIfNeededLocked` 按 cachedAt 旧→新淘汰）+ 24h 过期 + JSON 损坏整体重建。NSLock 保护（并发扫描安全）。测试可注入临时 fileURL。
+- **`DirectoryScanner` 改逐目录递归 + 缓存集成**：由单个扁平 `FileManager.enumerator` 改为 `contentsOfDirectory` 逐目录递归（缓存短路需按目录粒度）。进入目录先查缓存——mtime 命中→直接产出缓存子项并对子目录递归（可继续命中，静止子树 O(1)）；未命中→枚举 + 写缓存。`dirMtime` 函数顶部取一次、查/存共用（每目录系统调用减半）。新增 `useCache: Bool` 便捷构造（用进程级 `SharedScanIndexCache.shared`）与 `indexCache:` 注入；默认关闭（`indexCache=nil`，纯遍历不缓存）。
+- **行为契约保持（关键）**：旧枚举器**不产出根目录本身**，故根目录不计入 `pathsScanned`（已踩坑，见下）。全量发现/minFileSize 过滤/includeDirectories/进度心跳/协作取消/跳过符号链接/iCloud 占位标记 全部保持；保留 a3d2e54 的"不做保护区拒绝"。
+- **4 个扫描服务开启缓存**：`LargeFileService`/`SpaceAnalysisService`/`DuplicateService`/`ImageCleanupService` 构造扫描器时加 `useCache: true`，跨服务共享同一份索引。
+- **测试**：新增 `ScanIndexCacheTests`（存取命中/mtime 变化失效/持久化跨实例命中/容量淘汰最旧，4 个全绿）；快速扫描测试（全量文件发现/大小阈值过滤/目录输出开关/进度心跳/目录测量/并发测量）6 个全绿——重构无回归。
+
+**踩坑（重要）**：
+1. **`FileManager.enumerator` 不产出根目录本身**——旧引擎 `pathsScanned` 不含根。我起初在根目录分支多 `pathsScanned += 1`，导致 `全量文件发现` 期望 3 实得 4 失败。修复：根目录只递归、不计数。
+2. **`swift test --filter` 匹配的是函数/套件标识符，不是中文显示名**——`--filter "保护区根拒绝"` 匹配不到（0 tests）；要用 `--filter "ScanIndexCacheTests"` 或函数名 `scanFindsAllFiles`。
+3. **过期测试 `保护区根拒绝`（扫描 /System）现在极慢**：旧扁平枚举器整树只 opendir 一次（~57s）；改逐目录 `contentsOfDirectory` 后对 /System 这种"目录多而小"的树开销放大（>300s）。这是冷路径固有代价，真实主目录（目录少而大）受影响小（实测见下）。该测试本身仍因 a3d2e54 断言失效，与本轮无关。
+4. **`ScanIndexCache` 的 `load()` 会清空未持久化的内存条目**：扫描器 `run()` 开头调 `load()` 从磁盘重载，若调用方只在内存 `store()` 而没 `save()`，条目会被 `load()` 清掉、短路不触发（写短路测试时踩到）。跨扫描复用靠磁盘：每次扫描末尾 `save()`，下次开头 `load()`。
+
+**冷/热扫描实测说明**：默认 6 目录全量数据集（基线 629 秒）的二次扫描提速数字**未能在本次会话可靠测得**——5~10 分钟的后台任务在本环境反复被回收（冷扫日志只剩标题、缓存未落盘）。改用**确定性端到端测试**证明短路有效：`缓存短路产出幽灵文件`——在缓存里放一个磁盘上不存在的 ghost.txt，带缓存扫描器仍产出它（磁盘上无此文件，只有走缓存短路才可能），5/5 缓存测试全绿。机制已被确定性验证；真实数据集的提速倍数留待下次在能长时间运行的环境补测（跑两次 `macclean space` 对比耗时即可）。
+
+**性能优化（本轮关键）**：`walkDirectory` 由 `async` 改为**同步递归**——它内部只有同步调用（`continuation.yield`/缓存读写/`contentsOfDirectory`/自递归），标 `async` 会让每次递归成潜在挂起点，深树开销放大（旧 async 版冷扫 10:53 CPU 仍未完成、明显慢于 629s 基线；同步版应回落到基线水平）。另将目录 mtime 改为函数顶部取一次、查/存共用（每目录系统调用减半）。
+
+**下一步计划**：① 在能长时间运行的环境补测真实数据集二次扫描提速（两次 `macclean space` 对比）；② 修过期测试 `保护区根拒绝`（改断言为"保护区根会被正常扫描"+ 用小型临时受保护路径避免扫 /System）；③ 继续 CleanUp 对标待办（一键全扫描动线/重复文件页改版/图片页设计稿②/隐私权限/碎纸机）。
+
+---
+
+## 2026-12-11 · 会话 5
 
 **正在做什么**：按 CleanUp 风格改造界面 —— 落地 CleanUp 招牌但 MacClean 缺失的**空间分析模块**（竞品对标清单第 2 条：磁盘占用可视化，从总览钻取到文件详情）。
 

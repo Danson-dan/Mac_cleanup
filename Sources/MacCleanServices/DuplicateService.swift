@@ -63,7 +63,7 @@ public final class DuplicateService: @unchecked Sendable {
         await withTaskGroup(of: [FileRecord].self) { group in
             for root in scanRoots {
                 group.addTask {
-                    let scanner = DirectoryScanner(root: root, minFileSize: minFileSize, progressInterval: 400)
+                    let scanner = DirectoryScanner(root: root, minFileSize: minFileSize, progressInterval: 400, useCache: true)
                     var found: [FileRecord] = []
                     for await event in scanner.scan() {
                         switch event {
