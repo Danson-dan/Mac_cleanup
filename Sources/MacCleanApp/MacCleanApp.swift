@@ -142,6 +142,7 @@ enum Page: String, Hashable, CaseIterable {
     case aiCache = "AI 缓存"
     case uninstall = "应用卸载"
     case largeFiles = "大文件"
+    case spaceAnalysis = "空间分析"
     case duplicates = "重复文件"
     case images = "图片管理"
     case launchItems = "启动项管理"
@@ -154,6 +155,7 @@ enum Page: String, Hashable, CaseIterable {
         case .aiCache: return "cpu"
         case .uninstall: return "shippingbox"
         case .largeFiles: return "doc"                // 大文件：文件图标（侧边栏叠加 Big 字样）
+        case .spaceAnalysis: return "chart.pie.fill" // 空间分析：占比饼图
         case .duplicates: return "square.on.square"
         case .images: return "photo.on.rectangle"
         case .launchItems: return "rocket"
@@ -168,6 +170,7 @@ enum Page: String, Hashable, CaseIterable {
         case .aiCache: return "AI 工具目录扫描与清理"
         case .uninstall: return "卸载应用并清理残留"
         case .largeFiles: return "找出占空间的大文件"
+        case .spaceAnalysis: return "磁盘占用可视化与钻取"
         case .duplicates: return "内容相同的重复文件"
         case .images: return "相似图片与截图清理"
         case .launchItems: return "管理登录与后台启动项"

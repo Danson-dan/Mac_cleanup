@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-11 · 会话 5（当前）
+
+**正在做什么**：按 CleanUp 风格改造界面 —— 落地 CleanUp 招牌但 MacClean 缺失的**空间分析模块**（竞品对标清单第 2 条：磁盘占用可视化，从总览钻取到文件详情）。
+
+**已完成（本轮）**：
+- **服务层 `SpaceAnalysisService`**（MacCleanServices/SpaceAnalysisService.swift）：复用 `ScannerKit.DirectoryScanner`（元数据级、`includeDirectories: true`），把流式 `FileRecord` 按「父路径 -> 子节点」字典增量建树，后序遍历自底向上累加体积；同一遍按扩展名聚合出 8 类占比（视频/音频/图片/文档/压缩包/开发/应用/其他）。`SpaceNode.categoryStats()` 与 `SpaceAnalysisResult.categoryStats` 双入口。进度每 400 条节流回传。多根目录（ScopePicker）聚合为一份结果。磁盘已用/总容量取自 `DiskOverviewService.load()`。
+- **视图 `SpaceAnalysisView`**（MacCleanApp/Views/SpaceAnalysisView.swift）：CleanUp 风格——顶部大数字（磁盘已用 30pt + 可用/总容量 + 扫描范围可见 + 遍历路径数）+ 磁盘用量条 + 分类占比堆叠条 + 三列图例；下方面包屑钻取列表（根目录/逐级返回 + 子项按体积降序 + 占比迷你条 + 百分比 + 体积），目录行可下钻、文件行为叶子。idle（中央开始分析）/scanning（ScanningView）/ready 三态与其它页一致；遵守"进入不自动扫描"硬约束；只读分析不提供清理动作。`SpaceNodeRow`/`FlowLegend` 子组件。
+- **接入导航**：`Page` 枚举新增 `spaceAnalysis = "空间分析"`（icon `chart.pie.fill`、subtitle「磁盘占用可视化与钻取」，排在 largeFiles 后）；`Theme.tint` 配色 0x60A5FA；`MainView` 路由 `case .spaceAnalysis: SpaceAnalysisView()`。
+- **CLI `macclean space`**：对标已有 `large`，输出磁盘已用/可见体积/耗时 + 按类型占比条形 + 各顶层目录体积，便于脚本化快速定位占空间目录。
+- **验证**：`swift build -c release` 通过（仅 DuplicateService/SystemMonitorService 既有告警，非本轮代码）。
+
+**踩坑/注意**：
+- `ProgressCounter` 是 `final class`（需 label/total/increment()），不是无参计数器——空间分析里改用简单 `sinceProgress` 取模节流，不要误用。
+- **过期测试 `保护区根拒绝`**（ScannerKitTests）当前失败：它断言"扫描保护区根目录应产出空结果"，但这是 commit a3d2e54 之前的老断言——a3d2e54 正是**有意移除**了扫描器的保护区拒绝逻辑（主目录被误拒导致大文件/重复/图片扫描从未执行）。**本轮改动只加了 5 行接入代码 + 2 个新文件，没碰 ScannerKit/DirectoryScanner/ProtectedPaths，此失败与本轮无关**。待办：更新该测试断言为"保护区根会被正常扫描（删除层才有保护区硬保护）"，注意它会真实遍历主目录较慢（曾跑 57s），建议改用小型临时受保护路径或 mock。
+
+**下一步计划**：其余 CleanUp 对标项（按优先级）——① 一键全扫描 + 三步动线（概览页入口，串系统清理+AI缓存+大文件，汇总报告）；② 重复文件结果页大改版（柠檬截图：大数字统计/分类 tabs/左组右预览/智能选择）；③ 图片清理页对齐设计稿②（顶部说明条+发现可清理胶囊）；④ 隐私与权限模块；⑤ 碎纸机模块（与恢复站形成可还原/不可还原双模式）。
+
+---
+
 ## 2026-11-29 · 会话 4（当前）
 
 **正在做什么**：按用户反馈迭代 —— ① 全局 Clear→Clean 改名；② 取消自动扫描；③ 扫描进度表 + 路径滚动；④ 图标调整。

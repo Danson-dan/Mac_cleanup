@@ -43,6 +43,7 @@ enum Theme {
         case .aiCache: return Color(hex: 0x818CF8)
         case .uninstall: return Color(hex: 0xF472B6)
         case .largeFiles: return Color(hex: 0x34D399)
+        case .spaceAnalysis: return Color(hex: 0x60A5FA)
         case .duplicates: return Color(hex: 0xFBBF24)
         case .images: return Color(hex: 0xA78BFA)
         case .launchItems: return Color(hex: 0xFB923C)

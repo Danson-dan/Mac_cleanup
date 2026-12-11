@@ -192,6 +192,7 @@ struct MainView: View {
                 case .aiCache: AICacheView()
                 case .uninstall: UninstallView()
                 case .largeFiles: LargeFilesView()
+                case .spaceAnalysis: SpaceAnalysisView()
                 case .duplicates: DuplicatesView()
                 case .images: ImagesView()
                 case .launchItems: LaunchItemsView()
