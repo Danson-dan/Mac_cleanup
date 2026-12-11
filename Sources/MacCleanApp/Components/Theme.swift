@@ -17,12 +17,12 @@ enum Theme {
     static let bg = Color(hex: 0x0B1220)
     /// 侧栏渐变（上→下：品牌蓝 → 紫）
     static let panelGradient = LinearGradient(
-        colors: [Color(hex: 0x2F6BFF), Color(hex: 0x7C3AED)],
+        colors: [Color(hex: 0xFF4D8D), Color(hex: 0x8B5CF6)],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
     /// CTA / 强调渐变（青 → 蓝）
     static let accentGradient = LinearGradient(
-        colors: [Color(hex: 0x22D3EE), Color(hex: 0x3B82F6)],
+        colors: [Color(hex: 0x67E8F9), Color(hex: 0x3B82F6)],
         startPoint: .leading, endPoint: .trailing
     )
     /// 玻璃卡片填充 / 描边 / 悬停
