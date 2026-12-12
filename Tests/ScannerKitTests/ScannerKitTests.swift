@@ -84,16 +84,10 @@ struct DirectoryScannerTests {
         #expect(files == 1)
     }
 
-    /// 保护区根目录直接拒绝，产出空摘要
-    @Test("保护区根拒绝")
-    func protectedRootRejected() async {
-        let scanner = DirectoryScanner(root: URL(fileURLWithPath: "/System"))
-        var summary: ScanSummary?
-        for await event in scanner.scan() {
-            if case .finished(let s) = event { summary = s }
-        }
-        #expect(summary?.pathsScanned == 0)
-    }
+    // 说明：旧测试「保护区根拒绝」已删除。它断言扫描器拒绝保护区根目录（如 /System），
+    // 但 a3d2e54 有意移除了该逻辑——主目录本身是合法扫描根，扫描器不做保护区拒绝（只读元数据无害），
+    // 保护区硬约束下沉到删除层 ProtectedPaths.protectionReason（由 MacCleanCoreTests/ProtectedPathsTests 覆盖）。
+    // 若在此恢复拒绝逻辑，会导致主目录扫描秒回 0 结果（大文件/重复/图片/空间分析全部失效）。
 
     /// 进度心跳事件会出现
     @Test("进度心跳")
