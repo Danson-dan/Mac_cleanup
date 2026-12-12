@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-12 · 会话 7（当前）
+
+**正在做什么**：落地 CleanUp 对标头号项「一键全扫描 + 三步动线」（概览页一个入口，串起多模块，汇总成报告）。
+
+**已完成（本轮）**：
+- **`FullScanView.swift`**（MacCleanApp/Views/）：`FullScanState`（@Observable）并发跑「系统垃圾 + AI 缓存 + 大文件」三个扫描（`async let` 三路并发，共享 `RestoreBin`，进度回调切主线程滚动），聚合出可立即回收（系统+AI）与大文件清单；`FullScanReportView`（sheet，CleanUp 风格）——顶部大数字「可立即回收」+ 三个分模块统计卡片（系统垃圾/AI缓存/大文件，可点击跳转对应模块清理）+ 大文件 Top5 + 底部「完成」。**报告只读不清理**（避免跨模块清理的复杂与风险，清理在各模块进行）。
+- **首页入口**：MainView 首页头部（设置齿轮左侧）加「一键扫描」渐变按钮（`wand.and.stars`）→ 打开报告 sheet 并立即 `fullScan.run(restoreBin:)`。跳转清理时关闭 sheet 并 `appViewModel.page = 目标模块`。
+- **验证**：`swift build -c release` 通过；`dist/MacClean.app` 已重打包。
+
+---
+
 ## 2026-12-11 · 会话 6（当前）
 
 **正在做什么**：落地「扫描结果索引缓存」（HANDOFF 会话 4 第 9 条已定稿设计）——解决用户明确要求的"每次重复全盘扫描很慢"。动机：本轮空间分析 CLI 实测默认 6 目录冷扫 **629 秒**，重复扫描浪费明显。

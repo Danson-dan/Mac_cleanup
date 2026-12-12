@@ -18,6 +18,10 @@ struct MainView: View {
     @Environment(AppViewModel.self) private var appViewModel
     /// 快速清理状态
     @State private var quickClean = QuickCleanState()
+    /// 一键全扫描状态（并发系统垃圾/AI缓存/大文件 + 汇总报告）
+    @State private var fullScan = FullScanState()
+    /// 一键扫描报告 sheet 开关
+    @State private var showFullScanReport = false
 
     var body: some View {
         @Bindable var appViewModel = appViewModel
@@ -32,6 +36,16 @@ struct MainView: View {
             if WinterEffectsController.shared.enabled {
                 SnowCapView()
             }
+        }
+        .sheet(isPresented: $showFullScanReport) {
+            FullScanReportView(
+                state: fullScan,
+                onClose: { showFullScanReport = false },
+                onGoClean: { page in
+                    showFullScanReport = false
+                    appViewModel.page = page
+                }
+            )
         }
     }
 
@@ -142,6 +156,25 @@ struct MainView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
+                // 一键全扫描（CleanUp 三步动线入口：一次扫描→识别冗余→去清理）
+                Button {
+                    fullScan.reset()
+                    showFullScanReport = true
+                    Task { await fullScan.run(restoreBin: appViewModel.restoreBin) }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "wand.and.stars")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("一键扫描")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .help("一次扫描系统垃圾 / AI 缓存 / 大文件，汇总成报告")
                 // 设置齿轮（右上角，SettingsLink 打开设置窗口）
                 SettingsLink {
                     Image(systemName: "gearshape.fill")
