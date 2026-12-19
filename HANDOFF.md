@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-19 · 会话 9（当前）
+
+**正在做什么**：重复文件结果页大改版（参照柠檬截图，CleanUp 风格）。
+
+**已完成（本轮）**：
+- **重写 `DuplicatesView`**：顶部大数字统计（可释放空间 30pt + 已选文件数/体积 + 重复组数）+ 智能选择开关（自动勾选每组冗余副本，可关）；分类 tabs（全部/音频/视频/文档/图片/压缩包/其他，带组数徽标，按扩展名归类）；**左组列表**（图标/组名/共 N 项/单文件大小/可释放/已选体积，选中高亮）+ **右侧预览面板**（组头 + 文件清单，图片用 `ImageThumb` 缩略图，非图片用 doc 图标；每行复选 + 建议保留徽章 + 路径/大小/日期）；点击行弹 `CleanItemDetailSheet`。
+- **视图模型扩展**：`DuplicateCategory` 枚举（按扩展名归类）、`selectedCategory`/`selectedGroupID`/`smartSelect` 状态、`filteredGroups`/`selectedGroup`/`groupCount(in:)`/`selectedBytes(in:)`/`icon(for:)`、`setSmartSelect`/`selectAll(in:)`；扫描后默认选中第一个组。
+- **验证**：`swift build -c release` 通过；`dist/MacClean.app` 已重打包。
+
+**下一步计划**：① 图片清理页对齐设计稿②（顶部说明条 + 发现可清理胶囊）；② 隐私与权限模块；③ 碎纸机模块；④ 空间分析 treemap 可视化。
+
+---
+
 ## 2026-12-19 · 会话 8（当前）
 
 **正在做什么**：按用户要求「搜竞品机制/算法 → 优化自己」——调研开源/商业工具的算法，落地可优化项。
