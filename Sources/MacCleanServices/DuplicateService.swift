@@ -57,6 +57,10 @@ public final class DuplicateService: @unchecked Sendable {
         ]
         MacLog.service.infoPub("[重复文件] 开始三阶段扫描：\(scanRoots.count) 个根目录，阈值 \(ByteSize.humanReadable(minFileSize))")
 
+        // 加载哈希缓存（重复扫描时跳过未变更文件的哈希计算，对齐 Czkawka use_prehash_cache）
+        let hashCache = SharedHashCache.shared
+        hashCache.load()
+
         // 阶段 0：收集文件记录（多根并发）
         onProgress?("[收集] 扫描常用目录…")
         var records: [FileRecord] = []
@@ -94,14 +98,14 @@ public final class DuplicateService: @unchecked Sendable {
 
         // 阶段 2：部分指纹预筛
         onProgress?("[部分指纹] 开始计算…")
-        let partialGroups = await hashGroup(sizeCandidates, hasher: FileHasher.partialFingerprint, progressLabel: "部分指纹", onProgress: onProgress)
+        let partialGroups = await hashGroup(sizeCandidates, hasher: FileHasher.partialFingerprint, progressLabel: "部分指纹", cache: hashCache, onProgress: onProgress)
         let partialCandidates = partialGroups.filter { $0.value.count >= 2 }.values.flatMap { $0 }
         MacLog.service.debugPub("[重复文件] 阶段 2 完成：部分指纹后候选 \(partialCandidates.count) 个")
         onProgress?("[部分指纹] 剩余候选 \(partialCandidates.count) 个")
 
         // 阶段 3：全量哈希精确判定
         onProgress?("[全量哈希] 开始计算…")
-        let fullGroups = await hashGroup(partialCandidates, hasher: FileHasher.fullHash, progressLabel: "全量哈希", onProgress: onProgress)
+        let fullGroups = await hashGroup(partialCandidates, hasher: FileHasher.fullHash, progressLabel: "全量哈希", cache: hashCache, onProgress: onProgress)
         var groups: [DuplicateGroup] = []
         for (hash, groupRecords) in fullGroups where groupRecords.count >= 2 {
             let items = groupRecords
@@ -126,29 +130,44 @@ public final class DuplicateService: @unchecked Sendable {
         let reclaimable = groups.reduce(Int64(0)) { $0 + $1.reclaimableBytes }
         let elapsed = Date().timeIntervalSince(startTime)
         MacLog.service.infoPub("[重复文件] 完成：\(groups.count) 组，可释放 \(ByteSize.humanReadable(reclaimable))，耗时 \(String(format: "%.1f", elapsed)) 秒")
+        // 写回哈希缓存（供下次扫描复用）
+        hashCache.save()
         return groups
     }
 
     /// 通用哈希分组（并发计算 + 分组 + 进度计数；哈希失败的记录剔除）
+    /// - Parameter cache: 哈希缓存（nil = 不缓存）；命中 mtime/size 未变的文件直接复用哈希，跳过读文件
     private func hashGroup(
         _ records: [FileRecord],
         hasher: @escaping @Sendable (URL) -> String?,
         progressLabel: String,
+        cache: HashCache? = nil,
         onProgress: (@Sendable (String) -> Void)? = nil
     ) async -> [String: [FileRecord]] {
         var hashMap: [String: [FileRecord]] = [:]
         // 并发计数器（定期回调进度行）
         let counter = ProgressCounter(label: progressLabel, total: records.count, onProgress: onProgress)
+
+        // 带缓存的哈希计算：先查缓存（mtime/size 未变则复用），否则计算并写缓存
+        @Sendable func computeCached(_ record: FileRecord) -> String? {
+            if let cache, let cached = cache.hash(for: record.path, mtime: record.modifiedAt, size: record.sizeBytes) {
+                return cached
+            }
+            guard let computed = hasher(record.path) else { return nil }
+            cache?.store(path: record.path, mtime: record.modifiedAt, size: record.sizeBytes, hash: computed)
+            return computed
+        }
+
         await withTaskGroup(of: (FileRecord, String?).self) { group in
             var batch: [FileRecord] = []
             for record in records {
                 batch.append(record)
                 if batch.count >= 8 {
-                    for record in batch { group.addTask(priority: .utility) { (record, hasher(record.path)) } }
+                    for record in batch { group.addTask(priority: .utility) { (record, computeCached(record)) } }
                     batch.removeAll()
                 }
             }
-            for record in batch { group.addTask(priority: .utility) { (record, hasher(record.path)) } }
+            for record in batch { group.addTask(priority: .utility) { (record, computeCached(record)) } }
             for await (record, hash) in group {
                 if let hash { hashMap[hash, default: []].append(record) }
                 counter.increment()

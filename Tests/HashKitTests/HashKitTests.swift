@@ -124,3 +124,72 @@ struct ImageHasherTests {
         #expect(ImageHasher.hammingDistance(hashDark!, hashBright!) <= 8)
     }
 }
+
+@Suite("哈希缓存")
+struct HashCacheTests {
+
+    private func makeCacheFile() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("macclean-hashcache-\(UUID().uuidString).json")
+    }
+
+    /// 存取命中：mtime/size 匹配时返回缓存哈希
+    @Test("存取命中")
+    func roundTripHit() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = HashCache(fileURL: file)
+        let path = URL(fileURLWithPath: "/tmp/fake-hash-file")
+        let mtime = Date()
+        cache.store(path: path, mtime: mtime, size: 100, hash: "abc123")
+        #expect(cache.hash(for: path, mtime: mtime, size: 100) == "abc123")
+    }
+
+    /// mtime 或 size 变化 -> 失效（返回 nil）
+    @Test("mtime/size 变化失效")
+    func invalidatesOnMismatch() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = HashCache(fileURL: file)
+        let path = URL(fileURLWithPath: "/tmp/fake-hash-file-2")
+        let mtime = Date()
+        cache.store(path: path, mtime: mtime, size: 100, hash: "abc123")
+        // size 变化
+        #expect(cache.hash(for: path, mtime: mtime, size: 101) == nil)
+        // mtime 变化
+        #expect(cache.hash(for: path, mtime: mtime.addingTimeInterval(10), size: 100) == nil)
+    }
+
+    /// 持久化：save 后新实例 load 仍能命中
+    @Test("持久化跨实例命中")
+    func persistsAcrossInstances() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let path = URL(fileURLWithPath: "/tmp/fake-hash-file-3")
+        let mtime = Date()
+        let writer = HashCache(fileURL: file)
+        writer.store(path: path, mtime: mtime, size: 50, hash: "xyz789")
+        writer.save()
+
+        let reader = HashCache(fileURL: file)
+        reader.load()
+        #expect(reader.hash(for: path, mtime: mtime, size: 50) == "xyz789")
+    }
+
+    /// 容量淘汰：超过上限后最旧的被淘汰
+    @Test("容量淘汰最旧")
+    func capacityEviction() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = HashCache(fileURL: file)
+        let limit = HashCache.maxEntries
+        for index in 0..<(limit + 5) {
+            let path = URL(fileURLWithPath: "/tmp/cap-hash-\(index)")
+            cache.store(path: path, mtime: Date(), size: 1, hash: "h\(index)")
+        }
+        cache.save()
+        let reloaded = HashCache(fileURL: file)
+        reloaded.load()
+        #expect(reloaded.entryCount <= limit)
+    }
+}
