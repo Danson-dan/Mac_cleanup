@@ -3,7 +3,9 @@
  * @Date: 2026-11-29
  * @Description: 文件内容哈希 —— 重复文件检测的核心工具。
  *               两级哈希策略（Czkawka 思路）：
- *               1. 部分指纹：首尾各 64KB + 文件大小 → SHA256（快速预筛，绝大多数重复在此被排除）；
+ *               1. 部分指纹：首尾各 4KB + 文件大小 → SHA256（快速预筛，绝大多数重复在此被排除）；
+ *                  采样量对齐 Czkawka 的 PREHASHING_BUFFER_SIZE=4KB（首+尾共 8KB），
+ *                  相比旧版 64KB 首尾（128KB）预筛阶段 IO 降到 1/16，正确性由全量哈希兜底。
  *               2. 全量哈希：256KB 分块流式 SHA256（精确判定）。
  *               注意：大文件全量哈希是 IO 密集操作，必须只在预筛后的候选上调用。
  */
@@ -16,8 +18,8 @@ import os
 /// 文件哈希工具
 public enum FileHasher {
 
-    /// 部分指纹采样块大小（首尾各采样）
-    static let sampleBlockSize = 64 * 1024
+    /// 部分指纹采样块大小（首尾各采样，对齐 Czkawka PREHASHING_BUFFER_SIZE = 4KB）
+    static let sampleBlockSize = 4 * 1024
 
     /// 计算部分指纹（小文件整文件哈希；大文件首尾各 64KB + 文件大小）
     /// 设计要点：

@@ -156,5 +156,100 @@
     "min_age_days": 0,
     "safety": "safe",
     "note": "废纸篓里的所有内容"
+  },
+  {
+    "id": "firefox-cache",
+    "category": "browser_cache",
+    "title": "Firefox 缓存",
+    "paths": ["~/Library/Caches/Firefox/Profiles/*/cache2"],
+    "required_apps_not_running": ["Firefox"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "只清缓存，不动书签/密码/历史"
+  },
+  {
+    "id": "safari-cache",
+    "category": "browser_cache",
+    "title": "Safari 缓存",
+    "paths": ["~/Library/Caches/com.apple.Safari/*", "~/Library/Caches/com.apple.Safari.SafeBrowsing/*"],
+    "required_apps_not_running": ["Safari"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "只清缓存，不动书签/密码/历史"
+  },
+  {
+    "id": "brave-cache",
+    "category": "browser_cache",
+    "title": "Brave 缓存",
+    "paths": ["~/Library/Caches/BraveSoftware/Brave-Browser/*/Cache", "~/Library/Caches/BraveSoftware/Brave-Browser/*/Code Cache"],
+    "required_apps_not_running": ["Brave Browser"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "只清缓存，不动书签/密码"
+  },
+  {
+    "id": "cocoapods-cache",
+    "category": "package_manager",
+    "title": "CocoaPods 缓存",
+    "paths": ["~/Library/Caches/CocoaPods"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "iOS 依赖下载缓存，下次 pod install 重新下载"
+  },
+  {
+    "id": "swiftpm-cache",
+    "category": "package_manager",
+    "title": "SwiftPM 缓存",
+    "paths": ["~/Library/Caches/org.swift.swiftpm"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "Swift 包管理器缓存，下次构建重新拉取"
+  },
+  {
+    "id": "cargo-cache",
+    "category": "package_manager",
+    "title": "Cargo 注册表缓存",
+    "paths": ["~/.cargo/registry/cache"],
+    "min_age_days": 0,
+    "safety": "safe",
+    "note": "Rust crate 下载缓存，下次构建重新下载"
+  },
+  {
+    "id": "maven-cache",
+    "category": "package_manager",
+    "title": "Maven 依赖缓存",
+    "paths": ["~/.m2/repository"],
+    "min_age_days": 0,
+    "safety": "review",
+    "note": "Java 依赖缓存，体积可能很大，删除后需重新下载依赖"
+  },
+  {
+    "id": "docker-logs",
+    "category": "dev_tools",
+    "title": "Docker 日志",
+    "paths": ["~/Library/Containers/com.docker.docker/Data/log"],
+    "required_apps_not_running": ["Docker", "Docker Desktop"],
+    "min_age_days": 7,
+    "safety": "safe",
+    "note": "Docker 引擎与容器日志，只清 7 天前的"
+  },
+  {
+    "id": "xcode-simulator-devices",
+    "category": "dev_tools",
+    "title": "模拟器设备数据",
+    "paths": ["~/Library/Developer/CoreSimulator/Devices"],
+    "required_apps_not_running": ["Simulator", "Xcode"],
+    "min_age_days": 30,
+    "safety": "review",
+    "note": "模拟器设备及其 App 数据，体积可能很大，删除后设备需重建（只清 30 天前的）"
+  },
+  {
+    "id": "ios-device-backups",
+    "category": "dev_tools",
+    "title": "iOS 设备备份",
+    "paths": ["~/Library/Application Support/MobileSync/Backup/*"],
+    "min_age_days": 30,
+    "safety": "review",
+    "note": "iTunes/Finder 的设备备份，删除后无法恢复旧备份（只清 30 天前的）"
   }
 ]

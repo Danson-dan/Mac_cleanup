@@ -5,6 +5,29 @@
 
 ---
 
+## 2026-12-19 · 会话 8（当前）
+
+**正在做什么**：按用户要求「搜竞品机制/算法 → 优化自己」——调研开源/商业工具的算法，落地可优化项。
+
+**调研结论（来自 Czkawka 源码 `czkawka_core/src/tools/duplicate/core.rs` + `common/mod.rs`，已核对）**：
+- 重复文件三阶段：按大小分组 → 预哈希（读首+尾各 **4KB**，`PREHASHING_BUFFER_SIZE=4*1024`，文件≤8KB 整读）用 **xxh3** → 全量哈希用 **blake3**；预哈希结果**持久化缓存**（`use_prehash_cache`），只对 >1 的组做全量哈希；预筛顺序 大小→(可选)名称/扩展名→预哈希→全量哈希。
+- 相似图：dHash + 汉明距离（与本项目一致）。
+- 对比 fdupes/rdfind：size→partial hash→full hash→**逐字节比较**（防碰撞）。
+
+**已完成（本轮）**：
+- **预哈希采样 64KB→4KB**（`FileHasher.sampleBlockSize`，对齐 Czkawka `PREHASHING_BUFFER_SIZE`）：预筛阶段 IO 降到 1/16（旧版首尾 128KB/文件 → 现 8KB/文件），正确性由全量 SHA256 兜底。这是重复扫描的主要提速点。
+- **规则库 17→27 条**（`builtin_rules.json`）：新增 Firefox/Safari/Brave 缓存、CocoaPods/SwiftPM/Cargo/Maven 缓存、Docker 日志、Xcode 模拟器设备数据、iOS 设备备份。按安全等级分级（safe 22 / review 5），大项（Maven/模拟器/备份）标 review 且设 30 天年龄阈值。
+- **验证**：`swift build -c release` 通过；全量 45 测试全绿。
+
+**未做（评估后放弃/待办）**：
+- 快速哈希（xxhash64/blake3 纯 Swift 实现）：CryptoKit SHA256 在 Apple Silicon 有硬件加速，且全量哈希只在预筛幸存者（少数真重复）上跑，收益有限；且纯 Swift 实现有正确性风险。暂保留 SHA256。
+- 相似图 O(n²) 聚类改 MIH/LSH：64 位 dHash + 阈值 8 无法用 MIH 保证召回（需 >8 分块，64 位不够），会漏检；典型图集（<1 万）O(n²) 仅数十毫秒，暂不改。
+- 预哈希缓存（跨扫描持久化）：与已有目录扫描缓存（ScanIndexCache）叠加复杂，待评估。
+
+**下一步计划**：① 如需进一步提速重复扫描，可加预哈希缓存（path→hash，按 mtime 失效）；② 继续 CleanUp 对标待办（重复文件页改版/图片页设计稿②/隐私权限/碎纸机）；③ 补测真实数据集二次扫描提速倍数。
+
+---
+
 ## 2026-12-12 · 会话 7（当前）
 
 **正在做什么**：落地 CleanUp 对标头号项「一键全扫描 + 三步动线」（概览页一个入口，串起多模块，汇总成报告）。
