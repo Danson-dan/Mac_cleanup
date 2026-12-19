@@ -24,6 +24,7 @@
     "title": "崩溃报告",
     "paths": ["~/Library/Logs/DiagnosticReports/*"],
     "min_age_days": 7,
+    "max_size_bytes": 52428800,
     "safety": "safe",
     "note": "只清理 7 天前的崩溃报告，保留最近的可供排查"
   },

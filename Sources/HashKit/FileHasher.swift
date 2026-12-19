@@ -76,4 +76,35 @@ public enum FileHasher {
         let digest = hasher.finalize()
         return digest.map { String(format: "%02x", $0) }.joined()
     }
+
+    /// 逐字节比较两个文件是否完全相同（分块读取，避免整文件载入内存）。
+    /// 用于全量哈希命中后的最终确认（fdupes 的 cmp 阶段），杜绝哈希碰撞导致的误判。
+    /// 先比大小（快速短路），再逐块比较内容。
+    public static func areByteIdentical(_ a: URL, _ b: URL) -> Bool {
+        // 快速短路：大小不同必然不同
+        let attrsA = try? FileManager.default.attributesOfItem(atPath: a.path)
+        let attrsB = try? FileManager.default.attributesOfItem(atPath: b.path)
+        let sizeA = (attrsA?[.size] as? Int64) ?? -1
+        let sizeB = (attrsB?[.size] as? Int64) ?? -1
+        guard sizeA >= 0, sizeA == sizeB else { return false }
+        // 同一路径直接相等
+        if a.standardizedFileURL.path == b.standardizedFileURL.path { return true }
+
+        guard let ha = try? FileHandle(forReadingFrom: a),
+              let hb = try? FileHandle(forReadingFrom: b) else { return false }
+        defer { try? ha.close(); try? hb.close() }
+
+        let chunkSize = 1024 * 1024
+        do {
+            while true {
+                let da = try ha.read(upToCount: chunkSize) ?? Data()
+                let db = try hb.read(upToCount: chunkSize) ?? Data()
+                if da != db { return false }
+                if da.isEmpty { return true }
+            }
+        } catch {
+            MacLog.hash.debugPub("[哈希] 逐字节比较失败：\(a.path) vs \(b.path)，错误：\(error.localizedDescription)")
+            return false
+        }
+    }
 }

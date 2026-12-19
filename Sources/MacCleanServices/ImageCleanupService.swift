@@ -47,15 +47,17 @@ public final class ImageCleanupService: @unchecked Sendable {
 
     /// 扫描相似图片组
     /// - Parameters:
-    ///   - hammingThreshold: 汉明距离阈值（默认 8/64，越小越严格）
+    ///   - hammingThreshold: dHash 汉明距离阈值（默认 8/64，越小越严格）
+    ///   - aHashThreshold: aHash 汉明距离阈值（默认 6/64，双哈希都需接近才判定相似，降低误判）
     ///   - onProgress: 进度回调（中文行：收集/感知哈希计数）
     public func scanSimilarImages(
         hammingThreshold: Int = 8,
+        aHashThreshold: Int = 6,
         roots: [String]? = nil,
         onProgress: (@Sendable (String) -> Void)? = nil
     ) async -> [SimilarImageGroup] {
         let startTime = Date()
-        MacLog.service.infoPub("[图片管理] 开始相似图片扫描（汉明阈值 \(hammingThreshold)）")
+        MacLog.service.infoPub("[图片管理] 开始相似图片扫描（dHash 阈值 \(hammingThreshold) / aHash 阈值 \(aHashThreshold)）")
 
         // 1. 收集图片文件（排除截图，截图走独立通道）
         onProgress?("[收集] 扫描图片目录…")
@@ -67,30 +69,44 @@ public final class ImageCleanupService: @unchecked Sendable {
         MacLog.service.debugPub("[图片管理] 收集图片 \(images.count) 张")
         onProgress?("[收集] 完成：共 \(images.count) 张图片")
 
-        // 2. 并发计算 dHash（哈希失败的剔除）
+        // 2. 并发计算双感知哈希（dHash + aHash，哈希失败的剔除；带缓存，重复扫描跳过未变更图片）
         onProgress?("[感知哈希] 开始计算…")
-        var hashed: [(CleanItem, UInt64)] = []
+        let hashCache = SharedHashCache.shared
+        hashCache.load()
+        var hashed: [(CleanItem, PerceptualHash)] = []
         let counter = ProgressCounter(label: "感知哈希", total: images.count, onProgress: onProgress)
-        await withTaskGroup(of: (CleanItem, UInt64?).self) { group in
+
+        // 带缓存的双哈希计算：命中 mtime/size 未变的图片直接复用，跳过解码
+        @Sendable func computeCached(_ item: CleanItem) -> PerceptualHash? {
+            if let cached = hashCache.hash(for: item.path, mtime: item.modifiedAt, size: item.sizeBytes),
+               let parsed = PerceptualHash.parse(cached) {
+                return parsed
+            }
+            guard let hash = ImageHasher.perceptualHash(of: item.path) else { return nil }
+            hashCache.store(path: item.path, mtime: item.modifiedAt, size: item.sizeBytes, hash: hash.encoded())
+            return hash
+        }
+
+        await withTaskGroup(of: (CleanItem, PerceptualHash?).self) { group in
             var batch: [CleanItem] = []
             for image in images {
                 batch.append(image)
                 if batch.count >= 8 {
-                    for item in batch { group.addTask(priority: .utility) { (item, ImageHasher.dHash64(of: item.path)) } }
+                    for item in batch { group.addTask(priority: .utility) { (item, computeCached(item)) } }
                     batch.removeAll()
                 }
             }
-            for item in batch { group.addTask(priority: .utility) { (item, ImageHasher.dHash64(of: item.path)) } }
+            for item in batch { group.addTask(priority: .utility) { (item, computeCached(item)) } }
             for await (item, hash) in group {
                 if let hash { hashed.append((item, hash)) }
                 counter.increment()
             }
         }
-        MacLog.service.debugPub("[图片管理] dHash 计算完成 \(hashed.count) 张")
+        MacLog.service.debugPub("[图片管理] 双感知哈希计算完成 \(hashed.count) 张")
         onProgress?("[感知哈希] 完成，开始聚类")
 
-        // 3. 汉明距离聚类（union-find）
-        let clusters = clusterByHamming(hashed, threshold: hammingThreshold)
+        // 3. 双哈希聚类（dHash 与 aHash 都需接近才判定相似，union-find）
+        let clusters = clusterByPerceptualHash(hashed, dHashThreshold: hammingThreshold, aHashThreshold: aHashThreshold)
 
         // 4. 组装结果（组内 ≥2 张才有意义）
         var groups: [SimilarImageGroup] = []
@@ -112,6 +128,8 @@ public final class ImageCleanupService: @unchecked Sendable {
 
         let reclaimable = groups.reduce(Int64(0)) { $0 + $1.reclaimableBytes }
         MacLog.service.infoPub("[图片管理] 相似图扫描完成：\(groups.count) 组，可释放 \(ByteSize.humanReadable(reclaimable))，耗时 \(String(format: "%.1f", Date().timeIntervalSince(startTime))) 秒")
+        // 写回感知哈希缓存（供下次扫描复用）
+        hashCache.save()
         return groups
     }
 
@@ -179,7 +197,13 @@ public final class ImageCleanupService: @unchecked Sendable {
     }
 
     /// 汉明距离聚类（union-find）
-    func clusterByHamming(_ hashed: [(CleanItem, UInt64)], threshold: Int) -> [[(CleanItem, UInt64)]] {
+    /// 双哈希聚类（union-find）：dHash 与 aHash 的汉明距离都 ≤ 阈值才判定相似。
+    /// 双哈希显著降低 dHash 单独的误判（不同图但梯度相似）。
+    func clusterByPerceptualHash(
+        _ hashed: [(CleanItem, PerceptualHash)],
+        dHashThreshold: Int,
+        aHashThreshold: Int
+    ) -> [[(CleanItem, PerceptualHash)]] {
         let count = hashed.count
         var parent = Array(0..<count)
         func find(_ x: Int) -> Int {
@@ -201,14 +225,18 @@ public final class ImageCleanupService: @unchecked Sendable {
 
         // O(n²) 两两比较 —— 图片数量通常数百到数千，可接受；超大规模可加 LSH 优化
         for i in 0..<count {
+            let hi = hashed[i].1
             for j in (i + 1)..<count {
-                if ImageHasher.hammingDistance(hashed[i].1, hashed[j].1) <= threshold {
+                let hj = hashed[j].1
+                // 双哈希都需接近（先算便宜的 dHash，再算 aHash）
+                if ImageHasher.hammingDistance(hi.dHash, hj.dHash) <= dHashThreshold,
+                   ImageHasher.hammingDistance(hi.aHash, hj.aHash) <= aHashThreshold {
                     union(i, j)
                 }
             }
         }
 
-        var clusters: [Int: [(CleanItem, UInt64)]] = [:]
+        var clusters: [Int: [(CleanItem, PerceptualHash)]] = [:]
         for index in 0..<count {
             clusters[find(index), default: []].append(hashed[index])
         }

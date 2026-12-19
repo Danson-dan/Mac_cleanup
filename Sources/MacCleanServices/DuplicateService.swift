@@ -107,9 +107,24 @@ public final class DuplicateService: @unchecked Sendable {
         onProgress?("[全量哈希] 开始计算…")
         let fullGroups = await hashGroup(partialCandidates, hasher: FileHasher.fullHash, progressLabel: "全量哈希", cache: hashCache, onProgress: onProgress)
         var groups: [DuplicateGroup] = []
-        for (hash, groupRecords) in fullGroups where groupRecords.count >= 2 {
-            let items = groupRecords
-                .sorted { isBetterKeep($0, than: $1) }
+        for (hash, rawGroupRecords) in fullGroups where rawGroupRecords.count >= 2 {
+            // 逐字节终验（fdupes 的 cmp 阶段）：全量哈希命中后，确认与组内首个文件逐字节相同，
+            // 杜绝任何哈希碰撞导致的误判。小文件（< 32MB）逐字节确认；超大文件信任 SHA256（碰撞概率 2^-128，
+            // 且逐字节读大文件 IO 代价高），在速度与准确性间取平衡。
+            let sortedRecords = rawGroupRecords.sorted { isBetterKeep($0, than: $1) }
+            let reference = sortedRecords[0]
+            let verifyBytes = reference.sizeBytes < 32 * 1024 * 1024
+            let confirmed: [FileRecord]
+            if verifyBytes {
+                confirmed = sortedRecords.filter { FileHasher.areByteIdentical($0.path, reference.path) }
+            } else {
+                confirmed = sortedRecords
+            }
+            guard confirmed.count >= 2 else {
+                MacLog.service.debugPub("[重复文件] 哈希命中但逐字节确认后不足 2 个，剔除（防碰撞）：\(reference.path.path)")
+                continue
+            }
+            let items = confirmed
                 .map { record in
                     CleanItem(
                         path: record.path,

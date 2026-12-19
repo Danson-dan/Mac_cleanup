@@ -118,6 +118,30 @@ struct RuleEvaluatorTests {
         #expect(items.isEmpty, "刚创建的文件不应被 7 天阈值规则命中")
     }
 
+    /// maxSizeBytes 过滤：超过大小上限的文件不产出候选（防误删超大文件）
+    @Test("大小上限过滤")
+    func sizeLimitFilter() async throws {
+        let root = makeSandbox()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let big = root.appendingPathComponent("big.bin")
+        let small = root.appendingPathComponent("small.bin")
+        try String(repeating: "x", count: 2000).write(to: big, atomically: true, encoding: .utf8)
+        try "tiny".write(to: small, atomically: true, encoding: .utf8)
+
+        let rule = CleanupRule(
+            id: "test-size",
+            category: .systemCache,
+            title: "测试大小上限",
+            paths: [root.path + "/*"],
+            maxSizeBytes: 1000,
+            safety: .safe
+        )
+
+        let items = await RuleEvaluator.evaluate(rules: [rule])
+        #expect(items.count == 1, "超过 1000 字节的文件应被跳过")
+        #expect(items.first?.path.lastPathComponent == "small.bin")
+    }
+
     /// exclude 排除项生效
     @Test("排除项生效")
     func exclude() async {

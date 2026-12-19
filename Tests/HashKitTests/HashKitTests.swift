@@ -193,3 +193,78 @@ struct HashCacheTests {
         #expect(reloaded.entryCount <= limit)
     }
 }
+
+@Suite("逐字节比较")
+struct ByteComparisonTests {
+
+    @Test("相同文件逐字节相等")
+    func identicalFiles() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("macclean-bytecmp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let content = String(repeating: "hello-world-", count: 1000)
+        let a = dir.appendingPathComponent("a.txt")
+        let b = dir.appendingPathComponent("b.txt")
+        try content.write(to: a, atomically: true, encoding: .utf8)
+        try content.write(to: b, atomically: true, encoding: .utf8)
+        #expect(FileHasher.areByteIdentical(a, b))
+    }
+
+    @Test("不同内容逐字节不等")
+    func differentFiles() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("macclean-bytecmp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = dir.appendingPathComponent("a.txt")
+        let b = dir.appendingPathComponent("b.txt")
+        try String(repeating: "a", count: 5000).write(to: a, atomically: true, encoding: .utf8)
+        try String(repeating: "b", count: 5000).write(to: b, atomically: true, encoding: .utf8)
+        #expect(!FileHasher.areByteIdentical(a, b))
+    }
+
+    @Test("大小不同快速短路")
+    func sizeMismatch() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("macclean-bytecmp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = dir.appendingPathComponent("a.txt")
+        let b = dir.appendingPathComponent("b.txt")
+        try "short".write(to: a, atomically: true, encoding: .utf8)
+        try String(repeating: "x", count: 1000).write(to: b, atomically: true, encoding: .utf8)
+        #expect(!FileHasher.areByteIdentical(a, b))
+    }
+}
+
+@Suite("感知哈希 v2")
+struct PerceptualHashTests {
+
+    /// 构造纯色 CGImage
+    private func solidImage(width: Int, height: Int, red: CGFloat, green: CGFloat, blue: CGFloat) -> CGImage? {
+        let space = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.setFillColor(CGColor(red: red, green: green, blue: blue, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        return ctx.makeImage()
+    }
+
+    @Test("双哈希可计算且缓存编解码往返一致")
+    func perceptualHashRoundTrip() async throws {
+        guard let image = solidImage(width: 64, height: 64, red: 0.5, green: 0.5, blue: 0.5) else {
+            Issue.record("无法构造测试图"); return
+        }
+        let hash = try #require(ImageHasher.perceptualHash(from: image))
+        // 纯色图 dHash 全 0（左不亮于右）；aHash 全 0（不亮于均值）
+        #expect(hash.dHash == 0)
+        #expect(hash.aHash == 0)
+        // 编解码往返
+        let encoded = hash.encoded()
+        let decoded = try #require(PerceptualHash.parse(encoded))
+        #expect(decoded == hash)
+    }
+
+    @Test("编码格式非法时解析失败")
+    func parseInvalid() {
+        #expect(PerceptualHash.parse("bad") == nil)
+        #expect(PerceptualHash.parse("123") == nil)
+    }
+}

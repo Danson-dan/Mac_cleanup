@@ -50,6 +50,8 @@ public struct CleanupRule: Codable, Identifiable, Sendable, Hashable {
     public let minAgeDays: Int
     /// 需要这些应用未在运行（进程名，如 Xcode）
     public let requiredAppsNotRunning: [String]
+    /// 单文件大小上限（字节）：nil 表示不限制；>0 表示跳过超过该大小的文件（防误删超大文件被误判为缓存）
+    public let maxSizeBytes: Int64?
     /// 安全等级
     public let safety: SafetyLevel
     /// 中文备注（给用户看的说明）
@@ -59,6 +61,7 @@ public struct CleanupRule: Codable, Identifiable, Sendable, Hashable {
         case id, category, title, paths, exclude, note, safety
         case minAgeDays = "min_age_days"
         case requiredAppsNotRunning = "required_apps_not_running"
+        case maxSizeBytes = "max_size_bytes"
     }
 
     /// 宽松解码：exclude/条件字段缺省时给默认值
@@ -71,6 +74,7 @@ public struct CleanupRule: Codable, Identifiable, Sendable, Hashable {
         exclude = try container.decodeIfPresent([String].self, forKey: .exclude) ?? []
         minAgeDays = try container.decodeIfPresent(Int.self, forKey: .minAgeDays) ?? 0
         requiredAppsNotRunning = try container.decodeIfPresent([String].self, forKey: .requiredAppsNotRunning) ?? []
+        maxSizeBytes = try container.decodeIfPresent(Int64.self, forKey: .maxSizeBytes)
         safety = try container.decode(SafetyLevel.self, forKey: .safety)
         note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
     }
@@ -84,6 +88,7 @@ public struct CleanupRule: Codable, Identifiable, Sendable, Hashable {
         exclude: [String] = [],
         minAgeDays: Int = 0,
         requiredAppsNotRunning: [String] = [],
+        maxSizeBytes: Int64? = nil,
         safety: SafetyLevel,
         note: String = ""
     ) {
@@ -94,6 +99,7 @@ public struct CleanupRule: Codable, Identifiable, Sendable, Hashable {
         self.exclude = exclude
         self.minAgeDays = minAgeDays
         self.requiredAppsNotRunning = requiredAppsNotRunning
+        self.maxSizeBytes = maxSizeBytes
         self.safety = safety
         self.note = note
     }

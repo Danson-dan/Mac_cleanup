@@ -143,6 +143,12 @@ public struct RuleEvaluator: Sendable {
         let isDir = isDirectory.boolValue
         let size: Int64 = isDir ? 0 : Int64(values?.fileSize ?? 0)
 
+        // 条件 3：单文件大小上限（防误删超大文件被误判为缓存；目录不限制）
+        if let maxSize = rule.maxSizeBytes, !isDir, size > maxSize {
+            MacLog.rules.infoPub("[规则引擎] 文件超过大小上限跳过（\(ByteSize.humanReadable(size)) > \(ByteSize.humanReadable(maxSize))）：\(url.path)")
+            return nil
+        }
+
         return CleanItem(
             path: url,
             displayName: url.lastPathComponent,
