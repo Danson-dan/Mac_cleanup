@@ -38,6 +38,28 @@ public struct PerceptualHash: Sendable, Hashable {
     }
 }
 
+/// 图像像素签名（16×16 灰度）—— 相似图的像素级复核，作为哈希之后第三道关，进一步降低误判。
+public struct ImageSignature: Sendable, Hashable {
+    /// 签名维度（16×16 = 256 字节）
+    public static let dimension = 16
+    /// 灰度像素（行优先）
+    public let pixels: [UInt8]
+
+    public init(pixels: [UInt8]) {
+        self.pixels = pixels
+    }
+
+    /// 平均绝对差（0 = 完全相同；越小越相似）
+    public func meanAbsoluteDifference(_ other: ImageSignature) -> Double {
+        guard pixels.count == other.pixels.count, !pixels.isEmpty else { return .infinity }
+        var sum = 0
+        for index in 0..<pixels.count {
+            sum += abs(Int(pixels[index]) - Int(other.pixels[index]))
+        }
+        return Double(sum) / Double(pixels.count)
+    }
+}
+
 /// 图像感知哈希
 public enum ImageHasher {
 
@@ -63,6 +85,23 @@ public enum ImageHasher {
             return nil
         }
         return perceptualHash(from: image)
+    }
+
+    /// 一次解码同时计算双感知哈希 + 像素签名（避免两次解码，相似图扫描用）
+    public static func analyze(of url: URL) -> (hash: PerceptualHash, signature: ImageSignature)? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 64,
+            kCGImageSourceCreateThumbnailWithTransform: true
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        guard let hash = perceptualHash(from: image), let signature = signature(from: image) else {
+            return nil
+        }
+        return (hash, signature)
     }
 
     /// 从 CGImage 计算双感知哈希
@@ -107,6 +146,36 @@ public enum ImageHasher {
         }
 
         return PerceptualHash(dHash: dHash, aHash: aHash)
+    }
+
+    /// 计算图片的 16×16 像素签名（用于相似图像素级复核）
+    public static func signature(of url: URL) -> ImageSignature? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 32,
+            kCGImageSourceCreateThumbnailWithTransform: true
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        return signature(from: image)
+    }
+
+    /// 从 CGImage 计算 16×16 灰度像素签名
+    public static func signature(from image: CGImage) -> ImageSignature? {
+        let dim = ImageSignature.dimension
+        guard let context = CGContext(
+            data: nil, width: dim, height: dim,
+            bitsPerComponent: 8, bytesPerRow: dim,
+            space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ) else { return nil }
+
+        context.draw(image, in: CGRect(x: 0, y: 0, width: dim, height: dim))
+        guard let data = context.data else { return nil }
+        let pointer = data.bindMemory(to: UInt8.self, capacity: dim * dim)
+        return ImageSignature(pixels: Array(UnsafeBufferPointer(start: pointer, count: dim * dim)))
     }
 
     /// 汉明距离（两个 64 位指纹的位差异）

@@ -69,25 +69,25 @@ public final class ImageCleanupService: @unchecked Sendable {
         MacLog.service.debugPub("[图片管理] 收集图片 \(images.count) 张")
         onProgress?("[收集] 完成：共 \(images.count) 张图片")
 
-        // 2. 并发计算双感知哈希（dHash + aHash，哈希失败的剔除；带缓存，重复扫描跳过未变更图片）
+        // 2. 并发计算双感知哈希 + 像素签名（一次解码；哈希失败的剔除；带缓存，重复扫描跳过未变更图片）
         onProgress?("[感知哈希] 开始计算…")
         let hashCache = SharedHashCache.shared
         hashCache.load()
-        var hashed: [(CleanItem, PerceptualHash)] = []
+        var hashed: [(CleanItem, PerceptualHash, ImageSignature?)] = []
         let counter = ProgressCounter(label: "感知哈希", total: images.count, onProgress: onProgress)
 
-        // 带缓存的双哈希计算：命中 mtime/size 未变的图片直接复用，跳过解码
-        @Sendable func computeCached(_ item: CleanItem) -> PerceptualHash? {
+        // 带缓存的双哈希计算：命中 mtime/size 未变的图片直接复用哈希（跳过解码，此时无像素签名）
+        @Sendable func computeCached(_ item: CleanItem) -> (PerceptualHash, ImageSignature?)? {
             if let cached = hashCache.hash(for: item.path, mtime: item.modifiedAt, size: item.sizeBytes),
                let parsed = PerceptualHash.parse(cached) {
-                return parsed
+                return (parsed, nil)
             }
-            guard let hash = ImageHasher.perceptualHash(of: item.path) else { return nil }
-            hashCache.store(path: item.path, mtime: item.modifiedAt, size: item.sizeBytes, hash: hash.encoded())
-            return hash
+            guard let analyzed = ImageHasher.analyze(of: item.path) else { return nil }
+            hashCache.store(path: item.path, mtime: item.modifiedAt, size: item.sizeBytes, hash: analyzed.hash.encoded())
+            return (analyzed.hash, analyzed.signature)
         }
 
-        await withTaskGroup(of: (CleanItem, PerceptualHash?).self) { group in
+        await withTaskGroup(of: (CleanItem, (PerceptualHash, ImageSignature?)?).self) { group in
             var batch: [CleanItem] = []
             for image in images {
                 batch.append(image)
@@ -97,16 +97,21 @@ public final class ImageCleanupService: @unchecked Sendable {
                 }
             }
             for item in batch { group.addTask(priority: .utility) { (item, computeCached(item)) } }
-            for await (item, hash) in group {
-                if let hash { hashed.append((item, hash)) }
+            for await (item, result) in group {
+                if let result { hashed.append((item, result.0, result.1)) }
                 counter.increment()
             }
         }
         MacLog.service.debugPub("[图片管理] 双感知哈希计算完成 \(hashed.count) 张")
         onProgress?("[感知哈希] 完成，开始聚类")
 
-        // 3. 双哈希聚类（dHash 与 aHash 都需接近才判定相似，union-find）
-        let clusters = clusterByPerceptualHash(hashed, dHashThreshold: hammingThreshold, aHashThreshold: aHashThreshold)
+        // 3. 双哈希 + 像素级复核聚类（dHash 与 aHash 都需接近，且有签名时像素差也需小；union-find）
+        let clusters = clusterByPerceptualHash(
+            hashed,
+            dHashThreshold: hammingThreshold,
+            aHashThreshold: aHashThreshold,
+            pixelThreshold: 8
+        )
 
         // 4. 组装结果（组内 ≥2 张才有意义）
         var groups: [SimilarImageGroup] = []
@@ -196,13 +201,14 @@ public final class ImageCleanupService: @unchecked Sendable {
         return items
     }
 
-    /// 汉明距离聚类（union-find）
-    /// 双哈希聚类（union-find）：dHash 与 aHash 的汉明距离都 ≤ 阈值才判定相似。
-    /// 双哈希显著降低 dHash 单独的误判（不同图但梯度相似）。
+    /// 双哈希 + 像素级复核聚类（union-find）：
+    /// dHash 与 aHash 的汉明距离都 ≤ 阈值，且有像素签名时平均绝对差也 ≤ pixelThreshold 才判定相似。
+    /// 三道关显著降低误判（不同图但梯度/明暗相似）。
     func clusterByPerceptualHash(
-        _ hashed: [(CleanItem, PerceptualHash)],
+        _ hashed: [(CleanItem, PerceptualHash, ImageSignature?)],
         dHashThreshold: Int,
-        aHashThreshold: Int
+        aHashThreshold: Int,
+        pixelThreshold: Double
     ) -> [[(CleanItem, PerceptualHash)]] {
         let count = hashed.count
         var parent = Array(0..<count)
@@ -226,19 +232,24 @@ public final class ImageCleanupService: @unchecked Sendable {
         // O(n²) 两两比较 —— 图片数量通常数百到数千，可接受；超大规模可加 LSH 优化
         for i in 0..<count {
             let hi = hashed[i].1
+            let si = hashed[i].2
             for j in (i + 1)..<count {
                 let hj = hashed[j].1
-                // 双哈希都需接近（先算便宜的 dHash，再算 aHash）
-                if ImageHasher.hammingDistance(hi.dHash, hj.dHash) <= dHashThreshold,
-                   ImageHasher.hammingDistance(hi.aHash, hj.aHash) <= aHashThreshold {
-                    union(i, j)
+                // 先算便宜的双哈希（dHash → aHash）
+                guard ImageHasher.hammingDistance(hi.dHash, hj.dHash) <= dHashThreshold,
+                      ImageHasher.hammingDistance(hi.aHash, hj.aHash) <= aHashThreshold else { continue }
+                // 第三道关：像素级复核（有签名时；缓存命中无签名则跳过此关）
+                if let si, let sj = hashed[j].2 {
+                    if si.meanAbsoluteDifference(sj) > pixelThreshold { continue }
                 }
+                union(i, j)
             }
         }
 
         var clusters: [Int: [(CleanItem, PerceptualHash)]] = [:]
         for index in 0..<count {
-            clusters[find(index), default: []].append(hashed[index])
+            let entry = hashed[index]
+            clusters[find(index), default: []].append((entry.0, entry.1))
         }
         return Array(clusters.values)
     }

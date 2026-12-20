@@ -267,4 +267,27 @@ struct PerceptualHashTests {
         #expect(PerceptualHash.parse("bad") == nil)
         #expect(PerceptualHash.parse("123") == nil)
     }
+
+    @Test("像素签名平均绝对差")
+    func signatureDifference() async throws {
+        guard let white = solidImage(width: 64, height: 64, red: 1, green: 1, blue: 1),
+              let black = solidImage(width: 64, height: 64, red: 0, green: 0, blue: 0) else {
+            Issue.record("无法构造测试图"); return
+        }
+        let sigWhite = try #require(ImageHasher.signature(from: white))
+        let sigBlack = try #require(ImageHasher.signature(from: black))
+        // 同图差 0
+        #expect(sigWhite.meanAbsoluteDifference(sigWhite) == 0)
+        // 白 vs 黑差接近 255
+        #expect(sigWhite.meanAbsoluteDifference(sigBlack) > 200)
+    }
+
+    @Test("签名维度正确")
+    func signatureDimension() async throws {
+        guard let image = solidImage(width: 64, height: 64, red: 0.5, green: 0.5, blue: 0.5) else {
+            Issue.record("无法构造测试图"); return
+        }
+        let sig = try #require(ImageHasher.signature(from: image))
+        #expect(sig.pixels.count == ImageSignature.dimension * ImageSignature.dimension)
+    }
 }
