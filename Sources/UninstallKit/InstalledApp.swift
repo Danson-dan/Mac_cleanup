@@ -32,6 +32,8 @@ public struct InstalledApp: Identifiable, Hashable, Sendable {
     }
 
     /// 用于残留匹配的身份 token 集合（全部小写、去空格变体）
+    /// 准确性约束：只保留长度 >= 4 的 token —— 短 token（如 "app"/"go"/"ai"）区分度低，
+    /// 会误匹配大量无关文件（如 "app" 命中 "AppleSomething"）。bundle ID 始终保留（最具区分度）。
     public var matchTokens: [String] {
         var tokens: Set<String> = []
         let bundleLower = bundleID.lowercased()
@@ -39,11 +41,10 @@ public struct InstalledApp: Identifiable, Hashable, Sendable {
         let displayLower = displayName.lowercased()
         let execNoSpace = execLower.replacingOccurrences(of: " ", with: "")
         let displayNoSpace = displayLower.replacingOccurrences(of: " ", with: "")
+        for token in [execLower, displayLower, execNoSpace, displayNoSpace] where token.count >= 4 {
+            tokens.insert(token)
+        }
         if !bundleLower.isEmpty { tokens.insert(bundleLower) }
-        if !execLower.isEmpty { tokens.insert(execLower) }
-        if !displayLower.isEmpty { tokens.insert(displayLower) }
-        if !execNoSpace.isEmpty { tokens.insert(execNoSpace) }
-        if !displayNoSpace.isEmpty { tokens.insert(displayNoSpace) }
         return Array(tokens)
     }
 }

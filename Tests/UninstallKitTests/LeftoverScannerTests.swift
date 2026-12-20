@@ -85,4 +85,19 @@ struct LeftoverMatcherTests {
         #expect(tokens.contains("google chrome"))
         #expect(tokens.contains("googlechrome"))
     }
+
+    /// 短 token 过滤：长度 < 4 的可执行名/显示名不进入 token（避免误匹配无关文件）
+    @Test("短 token 过滤")
+    func shortTokenFiltered() {
+        let shortApp = InstalledApp(
+            path: URL(fileURLWithPath: "/Applications/Ai.app"),
+            bundleID: "com.example.ai",
+            displayName: "Ai",
+            executableName: "Ai",
+            isSystem: false
+        )
+        let tokens = Set(shortApp.matchTokens)
+        #expect(!tokens.contains("ai"), "短 token 应被过滤（区分度低）")
+        #expect(tokens.contains("com.example.ai"), "bundle ID 始终保留")
+    }
 }
