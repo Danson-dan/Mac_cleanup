@@ -71,8 +71,8 @@ public enum AgentScanner {
                     continue
                 }
 
-                // 按模式解析目标
-                let resolved = resolveTargets(rule: rule, basePath: expanded)
+                // 按模式解析目标（ageFiltered/modelWeights 用缓存的 DirectoryScanner，重复扫描提速）
+                let resolved = await resolveTargets(rule: rule, basePath: expanded)
                 guard !resolved.targets.isEmpty else {
                     MacLog.agent.debugPub("[AI 扫描] 无可清理目标：\(rule.id)")
                     continue
@@ -115,8 +115,8 @@ public enum AgentScanner {
         return results.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
-    /// 按模式解析清理目标
-    static func resolveTargets(rule: AgentPathRule, basePath: String) -> (targets: [URL], reason: String) {
+    /// 按模式解析清理目标（异步：ageFiltered/modelWeights 走缓存的 DirectoryScanner）
+    static func resolveTargets(rule: AgentPathRule, basePath: String) async -> (targets: [URL], reason: String) {
         let fm = FileManager.default
         let baseURL = URL(fileURLWithPath: basePath)
 
@@ -125,15 +125,15 @@ public enum AgentScanner {
             return ([baseURL], "整路径")
 
         case .ageFiltered(let minDays):
-            // 递归收集超龄文件（逐文件为目标，保留近期文件不动）
+            // 递归收集超龄文件（逐文件为目标，保留近期文件不动）；用缓存的 DirectoryScanner 提速重复扫描
             let cutoff = Date().addingTimeInterval(-Double(minDays) * 86400)
             var files: [URL] = []
-            let enumerator = fm.enumerator(at: baseURL, includingPropertiesForKeys: [.isRegularFileKey, .contentModificationDateKey])
-            while let element = enumerator?.nextObject() as? URL {
-                let values = try? element.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey])
-                guard values?.isRegularFile == true else { continue }
-                if let modified = values?.contentModificationDate, modified < cutoff {
-                    files.append(element)
+            let scanner = DirectoryScanner(root: baseURL, includeDirectories: false, useCache: true)
+            for await event in scanner.scan() {
+                if case .found(let record) = event, record.isRegularFile {
+                    if let modified = record.modifiedAt, modified < cutoff {
+                        files.append(record.path)
+                    }
                 }
             }
             return (files, "超过 \(minDays) 天的文件")
@@ -179,13 +179,12 @@ public enum AgentScanner {
             return (targets, "保留当前版本外全部清理")
 
         case .modelWeights:
-            // 权重目录下的文件（blobs/快照等）逐文件为目标
+            // 权重目录下的文件（blobs/快照等）逐文件为目标；用缓存的 DirectoryScanner 提速
             var files: [URL] = []
-            let enumerator = fm.enumerator(at: baseURL, includingPropertiesForKeys: [.isRegularFileKey])
-            while let element = enumerator?.nextObject() as? URL {
-                let values = try? element.resourceValues(forKeys: [.isRegularFileKey])
-                if values?.isRegularFile == true {
-                    files.append(element)
+            let scanner = DirectoryScanner(root: baseURL, includeDirectories: false, useCache: true)
+            for await event in scanner.scan() {
+                if case .found(let record) = event, record.isRegularFile {
+                    files.append(record.path)
                 }
             }
             return (files, "模型权重文件")

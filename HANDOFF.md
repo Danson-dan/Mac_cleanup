@@ -19,6 +19,7 @@
 - **测试**：新增 `DuplicateServiceTests`（3 个）+ `短 token 过滤`（1 个），全量 **59 测试全绿**。
 - **速度：目录体积缓存 `VolumeCache`**（ScannerKit/VolumeCache.swift）：缓存「目录→(mtime,总字节,文件数)」到 `AppSupport/VolumeCache/volume_cache.json`；`DirectorySizer.measure` 命中 mtime 未变的目录直接复用总大小、跳过递归遍历（静止目录 O(1)）；24h 过期 + 1 万条淘汰 + 损坏重建；`measureAll` 起止 load/save。`DirectorySizer` 被卸载/AI缓存/系统清理共用，重复扫描提速明显。`AppDirectories` 新增 `volumeCache` 目录。新增 `VolumeCacheTests`（存取命中/mtime 失效/持久化 3 个）。
 - **测试**：新增 `DuplicateServiceTests`（3 个）+ `短 token 过滤`（1 个）+ `VolumeCacheTests`（3 个），全量 **62 测试全绿**。
+- **速度：AI 缓存扫描改用缓存遍历**（`AgentScanner.resolveTargets` 改 async）：`ageFiltered`/`modelWeights` 模式原用扁平 `FileManager.enumerator`（无缓存），重复扫描重遍历；改用缓存的 `DirectoryScanner`（`useCache: true`），重复扫描走 ScanIndexCache 短路。行为不变（同样收集文件）。
 - **验证**：`swift build -c release` 通过。
 
 **下一步计划**：① 空间分析增量扫描（只重扫变更目录，进一步提速）；② 相似图像素级复核（更极致准确性，IO 代价高）；③ 补测真实数据集二次扫描提速倍数。
