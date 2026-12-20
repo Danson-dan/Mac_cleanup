@@ -269,3 +269,54 @@ struct ScanIndexCacheTests {
         #expect(names.contains("ghost.txt"), "ghost.txt 磁盘上不存在，只有缓存短路才会产出")
     }
 }
+
+@Suite("目录体积缓存")
+struct VolumeCacheTests {
+
+    private func makeCacheFile() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("macclean-volcache-\(UUID().uuidString).json")
+    }
+
+    /// 存取命中：mtime 匹配时返回缓存体积
+    @Test("存取命中")
+    func roundTripHit() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = VolumeCache(fileURL: file)
+        let dir = URL(fileURLWithPath: "/tmp/fake-vol-dir")
+        let mtime = Date()
+        cache.store(url: dir, mtime: mtime, bytes: 1234, fileCount: 5)
+        let hit = cache.total(for: dir, currentMtime: mtime)
+        #expect(hit?.bytes == 1234)
+        #expect(hit?.fileCount == 5)
+    }
+
+    /// mtime 变化 -> 失效
+    @Test("mtime 变化失效")
+    func invalidatesOnMtimeChange() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = VolumeCache(fileURL: file)
+        let dir = URL(fileURLWithPath: "/tmp/fake-vol-dir-2")
+        let mtime = Date()
+        cache.store(url: dir, mtime: mtime, bytes: 100, fileCount: 1)
+        #expect(cache.total(for: dir, currentMtime: mtime.addingTimeInterval(10)) == nil)
+    }
+
+    /// 持久化：save 后新实例 load 仍能命中
+    @Test("持久化跨实例命中")
+    func persistsAcrossInstances() {
+        let file = makeCacheFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let dir = URL(fileURLWithPath: "/tmp/fake-vol-dir-3")
+        let mtime = Date()
+        let writer = VolumeCache(fileURL: file)
+        writer.store(url: dir, mtime: mtime, bytes: 999, fileCount: 3)
+        writer.save()
+
+        let reader = VolumeCache(fileURL: file)
+        reader.load()
+        #expect(reader.total(for: dir, currentMtime: mtime)?.bytes == 999)
+    }
+}

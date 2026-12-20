@@ -40,9 +40,14 @@ public enum AppDirectories {
         appSupport.appendingPathComponent("HashCache", isDirectory: true)
     }
 
+    /// 目录体积缓存目录（VolumeCache 复用，减少重复递归测量）
+    public static var volumeCache: URL {
+        appSupport.appendingPathComponent("VolumeCache", isDirectory: true)
+    }
+
     /// 确保所有自身目录存在（幂等）
     public static func ensureCreated() throws {
-        let dirs: [URL] = [appSupport, restoreBin, customRulesDir, scanIndex, hashCache]
+        let dirs: [URL] = [appSupport, restoreBin, customRulesDir, scanIndex, hashCache, volumeCache]
         for dir in dirs {
             if !FileManager.default.fileExists(atPath: dir.path) {
                 MacLog.core.infoPub("[核心] 创建应用数据目录：\(dir.path)")

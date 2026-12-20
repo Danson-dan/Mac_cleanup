@@ -340,12 +340,23 @@ public enum DirectorySizer {
     /// 测量单个路径大小（文件直接取属性；目录递归累加常规文件）
     /// - Returns: (字节数, 文件数)
     public static func measure(_ url: URL) -> (bytes: Int64, fileCount: Int) {
+        measure(url, cache: SharedVolumeCache.shared)
+    }
+
+    /// 测量单个路径大小（带体积缓存：目录 mtime 未变直接复用总大小，跳过递归遍历）
+    static func measure(_ url: URL, cache: VolumeCache?) -> (bytes: Int64, fileCount: Int) {
         let fm = FileManager.default
         var isDirectory: ObjCBool = false
         guard fm.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return (0, 0) }
         if !isDirectory.boolValue {
             let values = try? url.resourceValues(forKeys: [.fileSizeKey])
             return (Int64(values?.fileSize ?? 0), 1)
+        }
+
+        // 体积缓存短路：目录 mtime 未变 -> 直接复用（静止目录 O(1)）
+        let dirMtime = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        if let cache, let dirMtime, let cached = cache.total(for: url, currentMtime: dirMtime) {
+            return cached
         }
 
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
@@ -359,6 +370,10 @@ public enum DirectorySizer {
                 count += 1
             }
         }
+        // 写体积缓存
+        if let cache, let dirMtime {
+            cache.store(url: url, mtime: dirMtime, bytes: bytes, fileCount: count)
+        }
         return (bytes, count)
     }
 
@@ -370,6 +385,10 @@ public enum DirectorySizer {
         maxConcurrency: Int = 8,
         onProgress: (@Sendable (URL) -> Void)? = nil
     ) async -> [URL: Int64] {
+        // 加载体积缓存（重复测量复用），结束写回
+        SharedVolumeCache.shared.load()
+        defer { SharedVolumeCache.shared.save() }
+
         var results: [URL: Int64] = [:]
         // 简单分批并发，保证顺序安全
         var batch: [URL] = []
