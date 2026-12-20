@@ -191,13 +191,41 @@ public final class DuplicateService: @unchecked Sendable {
         return hashMap
     }
 
-    /// 保留建议排序：不在废纸篓优先 + 修改时间最早优先
+    /// 保留建议评分（多维，越该保留分越高）：
+    /// 1. 位置优先级：文档(6) > 图片/影片/音乐(5) > 主目录其他(4) > 桌面(3) > 下载(2) > 缓存/临时(1) > 废纸篓(0)
+    ///    —— 临时/下载副本优先删，真正的文件优先留。
+    /// 2. 路径越短越好（少嵌套，更像"主文件"）。
+    /// 3. 修改时间越早越好（原始文件）。
+    func keepScore(_ record: FileRecord) -> (location: Int, depth: Int, mtime: Date) {
+        let path = record.path.path
+        let home = NSHomeDirectory()
+        let location: Int
+        if path.contains("/.Trash/") {
+            location = 0
+        } else if path.hasPrefix(home + "/Library/Caches/") || path.hasPrefix("/tmp/") || path.hasPrefix("/private/tmp/") {
+            location = 1
+        } else if path.hasPrefix(home + "/Downloads") {
+            location = 2
+        } else if path.hasPrefix(home + "/Desktop") {
+            location = 3
+        } else if path.hasPrefix(home + "/Documents") {
+            location = 6
+        } else if path.hasPrefix(home + "/Pictures") || path.hasPrefix(home + "/Movies") || path.hasPrefix(home + "/Music") {
+            location = 5
+        } else if path.hasPrefix(home) {
+            location = 4
+        } else {
+            location = 3
+        }
+        let depth = path.split(separator: "/").count
+        return (location, depth, record.modifiedAt ?? .distantPast)
+    }
+
+    /// 保留建议排序：位置优先 > 路径短 > 时间早
     private func isBetterKeep(_ a: FileRecord, than b: FileRecord) -> Bool {
-        let aInTrash = a.path.path.contains("/.Trash/")
-        let bInTrash = b.path.path.contains("/.Trash/")
-        if aInTrash != bInTrash { return bInTrash }
-        let aDate = a.modifiedAt ?? .distantPast
-        let bDate = b.modifiedAt ?? .distantPast
-        return aDate < bDate
+        let sa = keepScore(a), sb = keepScore(b)
+        if sa.location != sb.location { return sa.location > sb.location }
+        if sa.depth != sb.depth { return sa.depth < sb.depth }
+        return sa.mtime < sb.mtime
     }
 }
