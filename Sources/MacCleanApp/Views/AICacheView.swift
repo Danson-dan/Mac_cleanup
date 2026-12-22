@@ -161,6 +161,8 @@ struct AgentResultRow: View {
                 .frame(minWidth: 80, alignment: .trailing)
         }
         .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onTapGesture { onToggle() }
     }
 }
 

@@ -27,6 +27,25 @@ enum FinderReveal {
     }
 }
 
+/// 结果行右侧操作按钮（在 Finder 中显示 / 查看详情）
+struct RowActionButton: View {
+    let systemName: String
+    let helpText: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: 22, height: 22)
+                .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 5))
+        }
+        .buttonStyle(.plain)
+        .help(helpText)
+    }
+}
+
 /// 清理项详情面板
 struct CleanItemDetailSheet: View {
     let item: CleanItem

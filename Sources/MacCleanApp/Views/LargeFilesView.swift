@@ -257,10 +257,19 @@ struct LargeFileRow: View {
                 .font(.body.monospacedDigit())
                 .foregroundStyle(.white)
                 .frame(minWidth: 85, alignment: .trailing)
+            // 行内操作：在 Finder 中显示 / 查看详情
+            HStack(spacing: 6) {
+                RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
+                    FinderReveal.reveal(item.path)
+                }
+                RowActionButton(systemName: "info.circle", helpText: "查看详情") {
+                    showDetail = true
+                }
+            }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .onTapGesture { showDetail = true }
+        .onTapGesture { onToggle() }
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
     }
 

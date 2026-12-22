@@ -171,11 +171,20 @@ struct CleanItemRow: View {
             Text(ByteSize.humanReadable(item.sizeBytes))
                 .font(.body.monospacedDigit())
                 .frame(minWidth: 80, alignment: .trailing)
+            // 行内操作：在 Finder 中显示 / 查看详情
+            HStack(spacing: 6) {
+                RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
+                    FinderReveal.reveal(item.path)
+                }
+                RowActionButton(systemName: "info.circle", helpText: "查看详情") {
+                    showDetail = true
+                }
+            }
         }
-                .contentShape(Rectangle())
-        .onTapGesture { showDetail = true }
+        .contentShape(Rectangle())
+        .onTapGesture { onToggle() }
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
-.padding(.vertical, 2)
+        .padding(.vertical, 2)
     }
 }
 

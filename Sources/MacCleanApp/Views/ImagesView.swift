@@ -126,27 +126,11 @@ struct ImagesView: View {
     private var screenshotList: some View {
         List {
             ForEach(viewModel.screenshots) { screenshot in
-                HStack(spacing: 12) {
-                    Toggle("", isOn: Binding(
-                        get: { viewModel.isSelected(screenshot) },
-                        set: { _ in viewModel.toggle(screenshot) }
-                    ))
-                    .toggleStyle(.checkbox).labelsHidden()
-                    ImageThumb(url: screenshot.path, size: 36)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(screenshot.displayName).lineLimit(1)
-                        Text(screenshot.path.deletingLastPathComponent().path)
-                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    }
-                    Spacer()
-                    if let modified = screenshot.modifiedAt {
-                        Text(modified.formatted(date: .abbreviated, time: .shortened))
-                            .font(.caption2).foregroundStyle(.tertiary)
-                    }
-                    Text(ByteSize.humanReadable(screenshot.sizeBytes))
-                        .font(.body.monospacedDigit()).frame(minWidth: 80, alignment: .trailing)
-                }
-                .padding(.vertical, 2)
+                ScreenshotRow(
+                    screenshot: screenshot,
+                    isSelected: viewModel.isSelected(screenshot),
+                    onToggle: { viewModel.toggle(screenshot) }
+                )
             }
         }
         .listStyle(.inset)
@@ -163,7 +147,47 @@ struct ImagesView: View {
     }
 }
 
-/// 相似图片单元格（缩略图 + 勾选）
+/// 截图行（点击选择 + Finder 显示 + 详情）
+struct ScreenshotRow: View {
+    let screenshot: CleanItem
+    let isSelected: Bool
+    let onToggle: () -> Void
+    @State private var showDetail = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Toggle("", isOn: Binding(get: { isSelected }, set: { _ in onToggle() }))
+                .toggleStyle(.checkbox).labelsHidden()
+            ImageThumb(url: screenshot.path, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(screenshot.displayName).lineLimit(1)
+                Text(screenshot.path.deletingLastPathComponent().path)
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer()
+            if let modified = screenshot.modifiedAt {
+                Text(modified.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption2).foregroundStyle(.tertiary)
+            }
+            Text(ByteSize.humanReadable(screenshot.sizeBytes))
+                .font(.body.monospacedDigit()).frame(minWidth: 80, alignment: .trailing)
+            HStack(spacing: 6) {
+                RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
+                    FinderReveal.reveal(screenshot.path)
+                }
+                RowActionButton(systemName: "info.circle", helpText: "查看详情") {
+                    showDetail = true
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onTapGesture { onToggle() }
+        .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: screenshot) }
+    }
+}
+
+/// 相似图片单元格（缩略图 + 勾选 + Finder 显示）
 struct SimilarImageCell: View {
     let image: CleanItem
     let isKeep: Bool
@@ -173,13 +197,19 @@ struct SimilarImageCell: View {
     var body: some View {
         VStack(spacing: 6) {
             ImageThumb(url: image.path, size: 96)
+                .onTapGesture { FinderReveal.reveal(image.path) }
             Toggle(isKeep ? "保留" : "选中", isOn: Binding(get: { isSelected }, set: { _ in onToggle() }))
                 .toggleStyle(.checkbox)
                 .font(.caption2)
                 .disabled(isKeep)
-            Text(ByteSize.humanReadable(image.sizeBytes))
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Text(ByteSize.humanReadable(image.sizeBytes))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
+                    FinderReveal.reveal(image.path)
+                }
+            }
         }
     }
 }

@@ -228,8 +228,14 @@ struct UninstallView: View {
                     Text(ByteSize.humanReadable(item.sizeBytes))
                         .font(.body.monospacedDigit())
                         .frame(minWidth: 80, alignment: .trailing)
+                    // 行内操作：在 Finder 中显示
+                    RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
+                        FinderReveal.reveal(item.path)
+                    }
                 }
                 .padding(.vertical, 2)
+                .contentShape(Rectangle())
+                .onTapGesture { viewModel.toggle(item) }
             }
         }
         .listStyle(.inset)
@@ -377,8 +383,8 @@ final class UninstallViewModel {
         let service = UninstallService(restoreBin: RestoreBin())
         leftovers = await service.scanLeftovers(for: app)
         guard selectedApp?.id == app.id else { return }
-        // 默认勾选 safe 级；review 级等用户确认
-        selectedLeftoverIDs = Set(leftovers.map { $0.id }) // 残留默认全选
+        // 默认勾选 safe 级；review/danger 级需用户确认后才勾选
+        selectedLeftoverIDs = Set(leftovers.filter { $0.safety == .safe }.map { $0.id })
         phase = .ready
         MacLog.app.infoPub("[卸载页] 残留扫描完成：\(leftovers.count) 项，默认勾选 \(selectedLeftoverIDs.count) 项")
     }

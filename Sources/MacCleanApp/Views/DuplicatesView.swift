@@ -424,6 +424,15 @@ struct PreviewFileRow: View {
                         .foregroundStyle(Theme.textTertiary)
                 }
             }
+            // 行内操作：在 Finder 中显示 / 查看详情
+            HStack(spacing: 6) {
+                RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
+                    FinderReveal.reveal(file.path)
+                }
+                RowActionButton(systemName: "info.circle", helpText: "查看详情") {
+                    showDetail = true
+                }
+            }
         }
         .padding(10)
         .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 10))
@@ -432,7 +441,7 @@ struct PreviewFileRow: View {
                 .strokeBorder(isKeepCandidate ? Color(hex: 0x34D399).opacity(0.4) : Theme.cardStroke, lineWidth: 1)
         )
         .contentShape(Rectangle())
-        .onTapGesture { showDetail = true }
+        .onTapGesture { onToggle() }
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: file) }
     }
 }
@@ -454,7 +463,8 @@ final class DuplicatesViewModel {
     var selectedIDs: Set<String> = []
     var selectedCategory: DuplicateCategory = .all
     var selectedGroupID: String?
-    var smartSelect: Bool = true
+    /// 智能选择开关：默认关闭——重复项均为 review 级（需确认），按规则默认不勾选
+    var smartSelect: Bool = false
     var showConfirm = false
     var showResultAlert = false
     var resultSummary = ""

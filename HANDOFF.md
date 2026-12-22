@@ -5,6 +5,27 @@
 
 ---
 
+## 2026-12-22 · 会话 12（当前）
+
+**正在做什么**：按用户两条硬性 UX 要求统一所有模块。
+
+**已完成（本轮）**：
+- **需求①：需要确认的默认不勾选**（`SafetyLevel.isDefaultSelected` 本就是仅 safe，修正两处违规）：
+  - 重复文件：`smartSelect` 默认 `true`→`false`（重复项均为 review 级，默认不勾；用户可手动开「智能选择」或点「全选冗余」）。
+  - 卸载残留：`selectedLeftoverIDs` 原「残留默认全选」→ 改为只勾 `safety == .safe`（review/danger 需用户确认）。
+  - 系统清理/AI 缓存/大文件/图片本已合规（safe-only 或空）。
+- **需求②：结果行点击选择 + 在 Finder 中显示**：
+  - 新增可复用 `RowActionButton`（`ItemDetailSheet.swift`，folder/info 图标按钮）。
+  - 所有扫描结果行改为**点击行切换勾选**（`.onTapGesture { onToggle() }`）+ 行内「在 Finder 中显示」按钮（`FinderReveal.reveal`）+「查看详情」按钮（弹 `CleanItemDetailSheet`）：
+    - 系统清理 `CleanItemRow`、大文件 `LargeFileRow`、重复文件 `PreviewFileRow`、图片 `SimilarImageCell`（缩略图点击即 Finder）+ 新抽 `ScreenshotRow`、AI 缓存 `AgentResultRow`（已有 folder，补点击选择）、卸载残留行。
+  - 复用已有 `FinderReveal.reveal`（路径不存在时降级父目录）。
+
+**验证**：`swift build -c release` 通过；全量 **64 测试全绿**。
+
+**下一步计划**：① 补测真实数据集二次扫描提速倍数；② 继续深挖现有功能（准确性/速度）。
+
+---
+
 ## 2026-12-20 · 会话 11（当前）
 
 **正在做什么**：继续深挖现有功能（准确性/深度）。
