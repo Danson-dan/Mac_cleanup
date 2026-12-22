@@ -9,6 +9,7 @@
  */
 
 import SwiftUI
+import QuickLook
 import MacCleanCore
 import MacCleanServices
 import RestoreKit
@@ -369,6 +370,7 @@ struct PreviewFileRow: View {
     let isSelected: Bool
     let onToggle: () -> Void
     @State private var showDetail = false
+    @State private var previewURL: URL?
 
     private var isImage: Bool {
         DuplicateCategory.of(fileExtension: file.path.pathExtension) == .image
@@ -441,7 +443,10 @@ struct PreviewFileRow: View {
                 .strokeBorder(isKeepCandidate ? Color(hex: 0x34D399).opacity(0.4) : Theme.cardStroke, lineWidth: 1)
         )
         .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .onTapGesture {
+            if file.isDirectory { showDetail = true } else { previewURL = file.path }
+        }
+        .quickLookPreview($previewURL)
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: file) }
     }
 }

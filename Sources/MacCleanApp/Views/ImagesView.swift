@@ -5,6 +5,7 @@
  */
 
 import SwiftUI
+import QuickLook
 import AppKit
 import MacCleanCore
 import MacCleanServices
@@ -153,6 +154,7 @@ struct ScreenshotRow: View {
     let isSelected: Bool
     let onToggle: () -> Void
     @State private var showDetail = false
+    @State private var previewURL: URL?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -182,7 +184,10 @@ struct ScreenshotRow: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .onTapGesture {
+            if screenshot.isDirectory { showDetail = true } else { previewURL = screenshot.path }
+        }
+        .quickLookPreview($previewURL)
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: screenshot) }
     }
 }
@@ -193,11 +198,13 @@ struct SimilarImageCell: View {
     let isKeep: Bool
     let isSelected: Bool
     let onToggle: () -> Void
+    @State private var previewURL: URL?
 
     var body: some View {
         VStack(spacing: 6) {
             ImageThumb(url: image.path, size: 96)
-                .onTapGesture { FinderReveal.reveal(image.path) }
+                .onTapGesture { previewURL = image.path }
+                .quickLookPreview($previewURL)
             Toggle(isKeep ? "保留" : "选中", isOn: Binding(get: { isSelected }, set: { _ in onToggle() }))
                 .toggleStyle(.checkbox)
                 .font(.caption2)

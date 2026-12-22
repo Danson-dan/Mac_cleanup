@@ -188,6 +188,7 @@ struct LargeFileRow: View {
     let onToggle: () -> Void
     let onPreview: () -> Void
     @State private var showDetail = false
+    @State private var previewURL: URL?
 
     /// 是否"建议清理"（≥ 1GB）
     private var isRecommended: Bool {
@@ -269,7 +270,10 @@ struct LargeFileRow: View {
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .onTapGesture {
+            if item.isDirectory { showDetail = true } else { previewURL = item.path }
+        }
+        .quickLookPreview($previewURL)
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
     }
 

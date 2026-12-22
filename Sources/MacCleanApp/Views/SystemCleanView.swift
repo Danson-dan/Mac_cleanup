@@ -6,6 +6,7 @@
  */
 
 import SwiftUI
+import QuickLook
 import MacCleanCore
 import MacCleanServices
 import RestoreKit
@@ -143,6 +144,7 @@ struct CleanItemRow: View {
     let isSelected: Bool
     let onToggle: () -> Void
     @State private var showDetail = false
+    @State private var previewURL: URL?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -182,7 +184,15 @@ struct CleanItemRow: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .onTapGesture {
+            // 点击行 → 弹出文件预览（Quick Look）；目录则弹详情面板
+            if item.isDirectory {
+                showDetail = true
+            } else {
+                previewURL = item.path
+            }
+        }
+        .quickLookPreview($previewURL)
         .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
         .padding(.vertical, 2)
     }

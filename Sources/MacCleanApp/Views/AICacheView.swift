@@ -6,6 +6,7 @@
  */
 
 import SwiftUI
+import QuickLook
 import MacCleanCore
 import MacCleanServices
 import AgentRegistryKit
@@ -120,6 +121,12 @@ struct AgentResultRow: View {
     let result: AgentScanResult
     let isSelected: Bool
     let onToggle: () -> Void
+    @State private var previewURL: URL?
+
+    /// 展示路径对应的 URL（~ 展开）
+    private var targetURL: URL {
+        URL(fileURLWithPath: (result.displayPath as NSString).expandingTildeInPath)
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -162,7 +169,8 @@ struct AgentResultRow: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .onTapGesture { previewURL = targetURL }
+        .quickLookPreview($previewURL)
     }
 }
 

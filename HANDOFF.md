@@ -14,11 +14,11 @@
   - 重复文件：`smartSelect` 默认 `true`→`false`（重复项均为 review 级，默认不勾；用户可手动开「智能选择」或点「全选冗余」）。
   - 卸载残留：`selectedLeftoverIDs` 原「残留默认全选」→ 改为只勾 `safety == .safe`（review/danger 需用户确认）。
   - 系统清理/AI 缓存/大文件/图片本已合规（safe-only 或空）。
-- **需求②：结果行点击选择 + 在 Finder 中显示**：
+- **需求②：结果行点击弹出文件预览 + 在 Finder 中显示**（用户澄清：点击行应「弹出文件查看」，勾选走复选框）：
   - 新增可复用 `RowActionButton`（`ItemDetailSheet.swift`，folder/info 图标按钮）。
-  - 所有扫描结果行改为**点击行切换勾选**（`.onTapGesture { onToggle() }`）+ 行内「在 Finder 中显示」按钮（`FinderReveal.reveal`）+「查看详情」按钮（弹 `CleanItemDetailSheet`）：
-    - 系统清理 `CleanItemRow`、大文件 `LargeFileRow`、重复文件 `PreviewFileRow`、图片 `SimilarImageCell`（缩略图点击即 Finder）+ 新抽 `ScreenshotRow`、AI 缓存 `AgentResultRow`（已有 folder，补点击选择）、卸载残留行。
-  - 复用已有 `FinderReveal.reveal`（路径不存在时降级父目录）。
+  - 所有扫描结果行：**点击行 → 文件用 Quick Look 预览（`quickLookPreview`），目录则弹详情面板**；行内「在 Finder 中显示」按钮（`FinderReveal.reveal`）+「查看详情」按钮（弹 `CleanItemDetailSheet`）；勾选走复选框。
+    - 系统清理 `CleanItemRow`、大文件 `LargeFileRow`、重复文件 `PreviewFileRow`、图片 `SimilarImageCell`（缩略图点击预览）+ `ScreenshotRow`、AI 缓存 `AgentResultRow`、卸载残留 `LeftoverRow`（新抽）。
+  - 各视图补 `import QuickLook`；复用已有 `FinderReveal.reveal`（路径不存在时降级父目录）。
 
 **验证**：`swift build -c release` 通过；全量 **64 测试全绿**。
 

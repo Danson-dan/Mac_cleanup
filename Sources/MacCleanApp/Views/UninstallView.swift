@@ -6,6 +6,7 @@
  */
 
 import SwiftUI
+import QuickLook
 import AppKit
 import MacCleanCore
 import MacCleanServices
@@ -205,37 +206,11 @@ struct UninstallView: View {
             .listRowBackground(Color.white.opacity(0.04))
 
             ForEach(viewModel.leftovers) { item in
-                HStack(spacing: 12) {
-                    Toggle("", isOn: Binding(
-                        get: { viewModel.selectedLeftoverIDs.contains(item.id) },
-                        set: { _ in viewModel.toggle(item) }
-                    ))
-                    .toggleStyle(.checkbox)
-                    .labelsHidden()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.path.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                        Text(item.path.deletingLastPathComponent().path)
-                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                        if let note = item.note {
-                            Text(note).font(.caption2).foregroundStyle(.tertiary)
-                        }
-                    }
-                    Spacer()
-                    if item.requiresPrivilege {
-                        Text("需管理员").font(.caption2).foregroundStyle(.orange)
-                    }
-                    SafetyBadge(safety: item.safety)
-                    Text(ByteSize.humanReadable(item.sizeBytes))
-                        .font(.body.monospacedDigit())
-                        .frame(minWidth: 80, alignment: .trailing)
-                    // 行内操作：在 Finder 中显示
-                    RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
-                        FinderReveal.reveal(item.path)
-                    }
-                }
-                .padding(.vertical, 2)
-                .contentShape(Rectangle())
-                .onTapGesture { viewModel.toggle(item) }
+                LeftoverRow(
+                    item: item,
+                    isSelected: viewModel.selectedLeftoverIDs.contains(item.id),
+                    onToggle: { viewModel.toggle(item) }
+                )
             }
         }
         .listStyle(.inset)
@@ -289,6 +264,54 @@ struct AppListRow: View {
             }
         }
         .padding(.vertical, 1)
+    }
+}
+
+/// 卸载残留行（点击预览 + Finder 显示 + 勾选）
+struct LeftoverRow: View {
+    let item: CleanItem
+    let isSelected: Bool
+    let onToggle: () -> Void
+    @State private var showDetail = false
+    @State private var previewURL: URL?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Toggle("", isOn: Binding(get: { isSelected }, set: { _ in onToggle() }))
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.path.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                Text(item.path.deletingLastPathComponent().path)
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                if let note = item.note {
+                    Text(note).font(.caption2).foregroundStyle(.tertiary)
+                }
+            }
+            Spacer()
+            if item.requiresPrivilege {
+                Text("需管理员").font(.caption2).foregroundStyle(.orange)
+            }
+            SafetyBadge(safety: item.safety)
+            Text(ByteSize.humanReadable(item.sizeBytes))
+                .font(.body.monospacedDigit())
+                .frame(minWidth: 80, alignment: .trailing)
+            HStack(spacing: 6) {
+                RowActionButton(systemName: "folder", helpText: "在 Finder 中显示") {
+                    FinderReveal.reveal(item.path)
+                }
+                RowActionButton(systemName: "info.circle", helpText: "查看详情") {
+                    showDetail = true
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if item.isDirectory { showDetail = true } else { previewURL = item.path }
+        }
+        .quickLookPreview($previewURL)
+        .sheet(isPresented: $showDetail) { CleanItemDetailSheet(item: item) }
     }
 }
 
